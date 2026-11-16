@@ -1,6 +1,8 @@
+from urllib.parse import urlparse
+
 from django import forms
-from django.contrib.auth.forms import UserCreationForm
-from django.contrib.auth.models import User
+from django.contrib.auth.forms import AuthenticationForm, UserCreationForm
+from django.contrib.auth.models import Group, User
 
 from .models import Coleta, FotoPublicacao, Publicacao, TipoMaterial
 
@@ -28,14 +30,15 @@ class AdministradorForm(CadastroForm):
 class PublicacaoForm(forms.ModelForm):
     class Meta:
         model = Publicacao
-        fields = ("titulo", "data_acao", "local", "pessoas_atendidas", "texto", "imagem", "video_arquivo", "video_url")
+        fields = ("titulo", "data_acao", "local", "pessoas_atendidas", "texto", "imagem", "video_url")
         widgets = {"data_acao": forms.DateInput(attrs={"type": "date"}, format="%Y-%m-%d")}
 
-    def clean_video_arquivo(self):
-        v = self.cleaned_data.get("video_arquivo")
-        if v and v.size > 100 * 1024 * 1024:
-            raise forms.ValidationError("O vídeo deve ter no máximo 100 MB.")
-        return v
+    def clean_video_url(self):
+        url = self.cleaned_data.get("video_url", "")
+        if url and (urlparse(url).hostname or "").lower() not in {
+                "youtube.com", "www.youtube.com", "m.youtube.com", "youtu.be"}:
+            raise forms.ValidationError("Use um link do YouTube (youtube.com ou youtu.be).")
+        return url
 
 
 class FotoForm(forms.ModelForm):
@@ -71,3 +74,39 @@ class ColetaForm(forms.ModelForm):
         if c and getattr(c, "size", 0) > 10 * 1024 * 1024:
             raise forms.ValidationError("O certificado deve ter no máximo 10 MB.")
         return c
+
+
+class BolsistaForm(UserCreationForm):
+    """Conta de bolsista: criada por um administrador; o e-mail é o usuário de acesso."""
+    first_name = forms.CharField(label="Nome do bolsista", max_length=150)
+    email = forms.EmailField(label="E-mail (será o usuário de acesso)")
+
+    class Meta:
+        model = User
+        fields = ("first_name", "email")
+
+    def clean_email(self):
+        email = self.cleaned_data["email"].strip().lower()
+        if len(email) > 150:
+            raise forms.ValidationError("E-mail muito longo.")
+        if User.objects.filter(username__iexact=email).exists() or User.objects.filter(email__iexact=email).exists():
+            raise forms.ValidationError("Já existe uma conta com este e-mail.")
+        return email
+
+    def save(self, commit=True):
+        user = super().save(commit=False)
+        user.username = user.email
+        if commit:
+            user.save()
+            user.groups.add(Group.objects.get_or_create(name="Bolsistas")[0])
+        return user
+
+
+class LoginForm(AuthenticationForm):
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        self.fields["username"].label = "Usuário ou e-mail"
+
+    def clean_username(self):
+        u = self.cleaned_data["username"].strip()
+        return u.lower() if "@" in u else u

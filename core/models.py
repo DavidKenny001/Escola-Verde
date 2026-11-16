@@ -1,3 +1,4 @@
+import re
 from urllib.parse import parse_qs, urlparse
 
 from django.conf import settings
@@ -13,11 +14,8 @@ class Publicacao(models.Model):
     pessoas_atendidas = models.PositiveIntegerField("número de pessoas atendidas", null=True, blank=True)
     texto = models.TextField("descrição")
     imagem = models.ImageField("foto de capa", upload_to="fotos/", blank=True)
-    video_arquivo = models.FileField(
-        "vídeo (mp4 ou webm, até 100 MB)", upload_to="videos/", blank=True,
-        validators=[FileExtensionValidator(["mp4", "webm"])],
-    )
-    video_url = models.URLField("link de vídeo (YouTube)", blank=True)
+    video_url = models.URLField("link do vídeo no YouTube", blank=True,
+                                help_text="Cole o link do vídeo publicado no canal do projeto no YouTube.")
     autor = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.SET_NULL, null=True, editable=False)
     criado_em = models.DateTimeField(auto_now_add=True)
 
@@ -35,10 +33,12 @@ class Publicacao(models.Model):
         if "youtu.be" in u.netloc:
             vid = u.path.strip("/")
         elif "youtube.com" in u.netloc:
-            vid = parse_qs(u.query).get("v", [""])[0]
+            partes = [p for p in u.path.split("/") if p]
+            vid = parse_qs(u.query).get("v", [""])[0] or (
+                partes[1] if len(partes) > 1 and partes[0] in ("shorts", "live", "embed") else "")
         else:
             return ""
-        return f"https://www.youtube.com/embed/{vid}" if vid else ""
+        return f"https://www.youtube.com/embed/{vid}" if re.fullmatch(r"[A-Za-z0-9_-]{5,20}", vid) else ""
 
 
 class FotoPublicacao(models.Model):
@@ -71,12 +71,8 @@ class TipoMaterial(models.Model):
 class Coleta(models.Model):
     tipo = models.ForeignKey(TipoMaterial, on_delete=models.PROTECT, related_name="coletas", verbose_name="material")
     data_coleta = models.DateField("data da coleta/retirada", default=timezone.localdate)
-    quantidade = models.DecimalField(
-    "quantidade (na unidade do material)",
-    max_digits=10,
-    decimal_places=3,
-    validators=[MinValueValidator(0)]
-)
+    quantidade = models.DecimalField("quantidade (na unidade do material)", max_digits=10, decimal_places=2,
+                                     validators=[MinValueValidator(0)])
     destinacao = models.CharField("destinação (local ou empresa)", max_length=200, blank=True)
     certificado = models.FileField("certificado de descarte (PDF ou imagem)", upload_to="certificados/", blank=True,
                                    validators=[FileExtensionValidator(["pdf", "jpg", "jpeg", "png"])])

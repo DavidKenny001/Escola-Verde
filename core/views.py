@@ -1,13 +1,12 @@
 from functools import wraps
 
 from django.contrib import messages
-from django.contrib.auth import login
 from django.contrib.auth.decorators import login_required
 from django.core.exceptions import PermissionDenied
 from django.db.models import Sum
 from django.shortcuts import get_object_or_404, redirect, render
 
-from .forms import AdministradorForm, CadastroForm, ColetaForm, FotoFormSet, PublicacaoForm, TipoMaterialForm
+from .forms import AdministradorForm, BolsistaForm, ColetaForm, FotoFormSet, PublicacaoForm, TipoMaterialForm
 from .models import Coleta, Publicacao, TipoMaterial
 
 
@@ -22,21 +21,24 @@ def somente_admin(view):
     return _view
 
 
+def pode_adicionar_acao(view):
+    """Administradores e bolsistas (permissão de adicionar ações)."""
+    @login_required
+    @wraps(view)
+    def _view(request, *args, **kwargs):
+        u = request.user
+        if not (u.is_staff or u.has_perm("core.add_publicacao")):
+            raise PermissionDenied
+        return view(request, *args, **kwargs)
+    return _view
+
+
 def _formulario(request, form, titulo, botao, **extra):
     return render(request, "core/formulario.html", {"form": form, "titulo": titulo, "botao": botao, **extra})
 
 
 def index(request):
     return render(request, "core/index.html")
-
-
-def cadastro(request):
-    form = CadastroForm(request.POST or None)
-    if form.is_valid():
-        login(request, form.save())
-        messages.success(request, "Cadastro concluído. Bem-vindo(a)!")
-        return redirect("core:index")
-    return _formulario(request, form, "Criar conta", "Cadastrar")
 
 
 def novidades(request):
@@ -54,9 +56,7 @@ def painel(request):
     return render(request, "core/painel.html", {"publicacoes": Publicacao.objects.all()})
 
 
-@somente_admin
-def publicacao_salvar(request, pk=None):
-    obj = get_object_or_404(Publicacao, pk=pk) if pk else None
+def _salvar_acao(request, obj=None):
     form = PublicacaoForm(request.POST or None, request.FILES or None, instance=obj)
     fotos = FotoFormSet(request.POST or None, request.FILES or None, instance=obj)
     if form.is_valid() and fotos.is_valid():
@@ -67,7 +67,7 @@ def publicacao_salvar(request, pk=None):
         fotos.instance = p
         fotos.save()
         messages.success(request, "Ação salva.")
-        return redirect("core:painel")
+        return redirect("core:painel" if request.user.is_staff else "core:novidades")
     return _formulario(request, form, "Editar ação" if obj else "Nova ação", "Salvar", fotos=fotos)
 
 
@@ -146,3 +146,24 @@ def tipo_novo(request):
         messages.success(request, "Tipo de material criado.")
         return redirect("core:coletas")
     return _formulario(request, form, "Novo tipo de material", "Criar")
+
+
+@pode_adicionar_acao
+def publicacao_nova(request):
+    return _salvar_acao(request)
+
+
+@somente_admin
+def publicacao_editar(request, pk):
+    return _salvar_acao(request, get_object_or_404(Publicacao, pk=pk))
+
+
+@somente_admin
+def bolsista_novo(request):
+    form = BolsistaForm(request.POST or None)
+    if form.is_valid():
+        u = form.save()
+        messages.success(request, f"Conta do bolsista criada. Usuário de acesso: {u.username}. Repasse a senha a ele.")
+        return redirect("core:painel")
+    return _formulario(request, form, "Novo bolsista", "Criar conta do bolsista",
+                       aviso="O bolsista poderá apenas cadastrar novas ações. O e-mail será o usuário de acesso.")

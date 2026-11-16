@@ -7,7 +7,6 @@
   {% if p.imagem %}<img class="midia" src="{{ p.imagem.url }}" alt="{{ p.titulo }}">{% endif %}
   {{ p.texto|linebreaks }}
   {% if p.fotos.all %}<div class="galeria">{% for f in p.fotos.all %}<figure><img src="{{ f.imagem.url }}" alt="{{ f.legenda|default:p.titulo }}">{% if f.legenda %}<figcaption>{{ f.legenda }}</figcaption>{% endif %}</figure>{% endfor %}</div>{% endif %}
-  {% if p.video_arquivo %}<video class="midia" controls src="{{ p.video_arquivo.url }}"></video>{% endif %}
   {% if p.video_embed %}<iframe class="midia video" src="{{ p.video_embed }}" title="Vídeo: {{ p.titulo }}" allowfullscreen></iframe>
   {% elif p.video_url %}<p><a href="{{ p.video_url }}" rel="noopener noreferrer">Assistir ao vídeo</a></p>{% endif %}
   <p><a href="{% url 'core:novidades' %}">Voltar às ações realizadas</a></p>

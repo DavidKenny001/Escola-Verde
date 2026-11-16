@@ -19,13 +19,12 @@
       <a href="{% url 'core:index' %}#acoes">O que fazemos</a>
       <a href="{% url 'core:novidades' %}">Ações realizadas</a>
       {% if user.is_authenticated %}
-        {% if user.is_staff %}<a href="{% url 'core:painel' %}">Painel</a>{% endif %}
+        {% if user.is_staff %}<a href="{% url 'core:painel' %}">Painel</a>{% elif perms.core.add_publicacao %}<a href="{% url 'core:publicacao_nova' %}">Nova ação</a>{% endif %}
         <form method="post" action="{% url 'core:sair' %}" class="sair">{% csrf_token %}
           <button type="submit">Sair ({{ user.first_name|default:user.username }})</button>
         </form>
       {% else %}
         <a href="{% url 'core:entrar' %}">Entrar</a>
-        <a href="{% url 'core:cadastro' %}">Cadastrar</a>
       {% endif %}
     </nav>
   </header>
