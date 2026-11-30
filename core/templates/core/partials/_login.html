@@ -1,0 +1,54 @@
+<div class="ev-login-shell">
+  <div class="ev-login-topo-mobile">
+    <span>Escola Verde</span>
+    <a href="{% url 'core:index' %}">Área pública</a>
+  </div>
+
+  <aside class="ev-login-lateral" aria-label="Apresentação do sistema">
+    <div>
+      <p class="ev-login-marca">Escola Verde</p>
+      <p class="ev-login-desc">Gestão das ações de educação ambiental: visitas a escolas, palestras, oficinas e registro de coletas de resíduos com a comunidade.</p>
+    </div>
+    <p class="ev-login-rodape">IFSertão-PE · Campus Petrolina · {% now "Y" %}</p>
+  </aside>
+
+  <section class="ev-login-conteudo" aria-labelledby="titulo-login">
+    <div class="ev-login-box">
+      <h1 id="titulo-login">Acesso da equipe</h1>
+      <p class="ev-login-sub">Entre com as credenciais fornecidas pela coordenação do programa.</p>
+
+      {% if form.non_field_errors %}
+        <div class="ev-alerta-erro" role="alert">
+          {{ form.non_field_errors }}
+        </div>
+      {% endif %}
+
+      <form method="post" novalidate>
+        {% csrf_token %}
+        {% if next %}<input type="hidden" name="next" value="{{ next }}">{% endif %}
+
+        <div class="ev-field {% if form.username.errors %}ev-field--erro{% endif %}">
+          <label for="{{ form.username.id_for_label }}">{{ form.username.label }}</label>
+          {{ form.username }}
+          {% if form.username.errors %}
+            <div class="ev-field-erro" role="alert">{{ form.username.errors }}</div>
+          {% endif %}
+        </div>
+
+        <div class="ev-field {% if form.password.errors %}ev-field--erro{% endif %}">
+          <label for="{{ form.password.id_for_label }}">{{ form.password.label }}</label>
+          {{ form.password }}
+          {% if form.password.errors %}
+            <div class="ev-field-erro" role="alert">{{ form.password.errors }}</div>
+          {% endif %}
+        </div>
+
+        <button class="ev-btn ev-btn--primario ev-btn--bloco" type="submit">Entrar</button>
+      </form>
+
+      <p class="ev-login-voltar">
+        <a href="{% url 'core:index' %}">← Voltar para a página pública</a>
+      </p>
+    </div>
+  </section>
+</div>

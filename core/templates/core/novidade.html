@@ -1,14 +1,26 @@
 {% extends "core/base.html" %}
 {% block title %}{{ p.titulo }} | Escola Verde{% endblock %}
 {% block content %}
-<article class="secao estreita">
-  <h2>{{ p.titulo }}</h2>
-  <p class="data">{{ p.data_acao|date:"d/m/Y" }}{% if p.local %} | {{ p.local }}{% endif %}{% if p.pessoas_atendidas %} | {{ p.pessoas_atendidas }} pessoas atendidas{% endif %}</p>
-  {% if p.imagem %}<img class="midia" src="{{ p.imagem.url }}" alt="{{ p.titulo }}">{% endif %}
+<article class="ev-secao ev-secao--estreita">
+  <h1>{{ p.titulo }}</h1>
+  <p class="ev-data">{{ p.data_acao|date:"d/m/Y" }}{% if p.local %} | {{ p.local }}{% endif %}{% if p.pessoas_atendidas %} | {{ p.pessoas_atendidas }} pessoas atendidas{% endif %}</p>
+  {% if p.imagem %}<img class="ev-midia" src="{{ p.imagem.url }}" alt="{{ p.titulo }}">{% endif %}
   {{ p.texto|linebreaks }}
-  {% if p.fotos.all %}<div class="galeria">{% for f in p.fotos.all %}<figure><img src="{{ f.imagem.url }}" alt="{{ f.legenda|default:p.titulo }}">{% if f.legenda %}<figcaption>{{ f.legenda }}</figcaption>{% endif %}</figure>{% endfor %}</div>{% endif %}
-  {% if p.video_embed %}<iframe class="midia video" src="{{ p.video_embed }}" title="Vídeo: {{ p.titulo }}" allowfullscreen></iframe>
-  {% elif p.video_url %}<p><a href="{{ p.video_url }}" rel="noopener noreferrer">Assistir ao vídeo</a></p>{% endif %}
-  <p><a href="{% url 'core:novidades' %}">Voltar às ações realizadas</a></p>
+  {% if p.fotos.all %}
+    <div class="ev-galeria">
+      {% for f in p.fotos.all %}
+        <figure>
+          <img src="{{ f.imagem.url }}" alt="{{ f.legenda|default:p.titulo }}">
+          {% if f.legenda %}<figcaption>{{ f.legenda }}</figcaption>{% endif %}
+        </figure>
+      {% endfor %}
+    </div>
+  {% endif %}
+  {% if p.video_embed %}
+    <iframe class="ev-midia ev-video" src="{{ p.video_embed }}" title="Vídeo: {{ p.titulo }}" allowfullscreen></iframe>
+  {% elif p.video_url %}
+    <p><a href="{{ p.video_url }}" rel="noopener noreferrer">Assistir ao vídeo</a></p>
+  {% endif %}
+  <p><a class="ev-link-acao" href="{% url 'core:novidades' %}">← Voltar às ações realizadas</a></p>
 </article>
 {% endblock %}

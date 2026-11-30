@@ -1,20 +1,63 @@
 {% extends "core/base.html" %}
-{% block title %}{{ titulo }} | Escola Verde{% endblock %}
+{% block title %}{% if titulo == "Entrar" %}Acesso da equipe{% elif titulo == "Nova ação" %}Registrar ação{% else %}{{ titulo }}{% endif %} | Escola Verde{% endblock %}
 {% block content %}
-<section class="secao estreita">
-  <h2>{{ titulo }}</h2>
-  {% if aviso %}<p>{{ aviso }}</p>{% endif %}
-  <form method="post" enctype="multipart/form-data" class="formulario">{% csrf_token %}
-    {% if next %}<input type="hidden" name="next" value="{{ next }}">{% endif %}
-    {{ form }}
-    {% if fotos %}
-      <h3>Fotos da galeria</h3>
-      <p>Adicione quantas fotos quiser. Para mais de três, salve e edite a ação novamente.</p>
-      {{ fotos.management_form }}
-      {% for f in fotos %}<fieldset class="foto-form">{{ f }}</fieldset>{% endfor %}
-    {% endif %}
-    <button class="botao" type="submit">{{ botao }}</button>
-  </form>
-  {% if titulo == "Entrar" %}<p>As contas são criadas pela coordenação do programa.</p>{% endif %}
-</section>
+  {% if titulo == "Entrar" or request.resolver_match.url_name == "entrar" %}
+    {% include "core/partials/_login.html" %}
+
+  {% elif fotos is not None %}
+    {% include "core/partials/_form_acao.html" %}
+
+  {% else %}
+    <header class="ev-painel-cabecalho">
+      <div>
+        <h1>{{ titulo }}</h1>
+        <p class="ev-painel-data">{% now "d/m/Y" %}</p>
+      </div>
+    </header>
+
+    <div class="ev-form-coluna">
+      {% if aviso %}
+        <div class="ev-alerta-erro" role="note">{{ aviso }}</div>
+      {% endif %}
+
+      {% if form %}
+        {% if form.non_field_errors %}
+          <div class="ev-form-erros" role="alert">{{ form.non_field_errors }}</div>
+        {% endif %}
+
+        <form method="post" enctype="multipart/form-data">
+          {% csrf_token %}
+          {% if next %}<input type="hidden" name="next" value="{{ next }}">{% endif %}
+
+          {% for field in form %}
+            {% if field.is_hidden %}
+              {{ field }}
+            {% else %}
+              <div class="ev-field {% if field.errors %}ev-field--erro{% endif %}">
+                <label for="{{ field.id_for_label }}">
+                  {{ field.label }}{% if field.field.required %} <span class="ev-req" aria-hidden="true">*</span>{% endif %}
+                </label>
+                {{ field }}
+                {% if field.help_text %}<p class="ev-help">{{ field.help_text|safe }}</p>{% endif %}
+                {% if field.errors %}<div class="ev-field-erro" role="alert">{{ field.errors }}</div>{% endif %}
+              </div>
+            {% endif %}
+          {% endfor %}
+
+          <div class="ev-form-acoes">
+            <a class="ev-btn-cancelar" href="{% if request.resolver_match.url_name == 'coleta_nova' or request.resolver_match.url_name == 'coleta_editar' or request.resolver_match.url_name == 'coleta_excluir' or request.resolver_match.url_name == 'tipo_novo' %}{% url 'core:coletas' %}{% else %}{% url 'core:painel' %}{% endif %}">Cancelar</a>
+            <button class="ev-btn ev-btn--primario" type="submit">{{ botao }}</button>
+          </div>
+        </form>
+      {% else %}
+        <form method="post">
+          {% csrf_token %}
+          <div class="ev-form-acoes">
+            <a class="ev-btn-cancelar" href="{% if request.resolver_match.url_name == 'coleta_excluir' %}{% url 'core:coletas' %}{% else %}{% url 'core:painel' %}{% endif %}">Cancelar</a>
+            <button class="ev-btn ev-btn--alerta" type="submit">{{ botao }}</button>
+          </div>
+        </form>
+      {% endif %}
+    </div>
+  {% endif %}
 {% endblock %}

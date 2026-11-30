@@ -7,32 +7,103 @@
   <meta name="description" content="Conheça o Programa Escola Verde: educação ambiental, horta orgânica, coleta seletiva e descarte de pilhas no IFSertão-PE Campus Petrolina.">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:wght@600;800&family=Source+Sans+3:wght@400;600&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="{% static 'core/css/style.css' %}">
-  <link rel="stylesheet" href="{% static 'core/css/contas.css' %}">
+  <link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,600;9..144,700&family=Source+Sans+3:wght@400;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="{% static 'core/css/escola-verde.css' %}">
+  <script defer src="{% static 'core/js/escola-verde.js' %}"></script>
 </head>
 <body>
-  <header class="topo">
-    <a class="marca" href="{% url 'core:index' %}">Escola Verde</a>
-    <nav aria-label="Principal">
-      <a href="{% url 'core:index' %}#sobre">Sobre</a>
-      <a href="{% url 'core:index' %}#acoes">O que fazemos</a>
-      <a href="{% url 'core:novidades' %}">Ações realizadas</a>
-      {% if user.is_authenticated %}
-        {% if user.is_staff %}<a href="{% url 'core:painel' %}">Painel</a>{% elif perms.core.add_publicacao %}<a href="{% url 'core:publicacao_nova' %}">Nova ação</a>{% endif %}
-        <form method="post" action="{% url 'core:sair' %}" class="sair">{% csrf_token %}
-          <button type="submit">Sair ({{ user.first_name|default:user.username }})</button>
-        </form>
-      {% else %}
-        <a href="{% url 'core:entrar' %}">Entrar</a>
-      {% endif %}
-    </nav>
-  </header>
-  {% if messages %}<div class="mensagens" role="status">{% for m in messages %}<p>{{ m }}</p>{% endfor %}</div>{% endif %}
-  <main>{% block content %}{% endblock %}</main>
-  <footer class="rodape">
-    <img src="{% static 'core/img/logo-pev.png' %}" alt="Selo Educação Ambiental PEV, IFSertão-PE Campus Petrolina" width="96" height="96">
-    <p>Programa Escola Verde<br>IFSertão-PE, Campus Petrolina<br>Conteúdo baseado no vídeo institucional do programa.</p>
-  </footer>
+  {% if titulo == "Entrar" or request.resolver_match.url_name == "entrar" %}
+    {% if messages %}<div class="ev-mensagens" role="status">{% for m in messages %}<p>{{ m }}</p>{% endfor %}</div>{% endif %}
+    <main>
+  {% elif user.is_authenticated and "/painel/" in request.path %}
+    <div class="ev-painel-shell">
+      <div class="ev-overlay" id="ev-overlay" aria-hidden="true"></div>
+      <aside class="ev-sidebar" id="ev-sidebar" aria-label="Menu de gestão">
+        <div>
+          <div class="ev-sidebar-topo">
+            <a class="ev-sidebar-marca" href="{% url 'core:painel' %}">Escola Verde</a>
+            <button type="button" class="ev-sidebar-fechar" data-ev-sidebar-close aria-label="Fechar menu">✕</button>
+          </div>
+          <nav class="ev-sidebar-nav">
+            {% if user.is_staff %}
+              <a href="{% url 'core:painel' %}" class="{% if request.resolver_match.url_name == 'painel' %}is-active{% endif %}">Painel</a>
+            {% endif %}
+            <a href="{% url 'core:novidades' %}" class="{% if request.resolver_match.url_name == 'novidades' %}is-active{% endif %}">Ações</a>
+            {% if user.is_staff or perms.core.add_publicacao %}
+              <a href="{% url 'core:publicacao_nova' %}" class="{% if request.resolver_match.url_name == 'publicacao_nova' %}is-active{% endif %}">Nova ação</a>
+            {% endif %}
+            {% if user.is_staff %}
+              <a href="{% url 'core:coletas' %}" class="{% if request.resolver_match.url_name == 'coletas' or request.resolver_match.url_name == 'coleta_nova' or request.resolver_match.url_name == 'coleta_editar' or request.resolver_match.url_name == 'coleta_excluir' or request.resolver_match.url_name == 'tipo_novo' %}is-active{% endif %}">Coletas de materiais</a>
+              <a href="{% url 'core:bolsista_novo' %}" class="{% if request.resolver_match.url_name == 'bolsista_novo' %}is-active{% endif %}">Novo bolsista</a>
+            {% endif %}
+            {% if user.is_superuser %}
+              <a href="{% url 'core:administrador_novo' %}" class="{% if request.resolver_match.url_name == 'administrador_novo' %}is-active{% endif %}">Novo administrador</a>
+            {% endif %}
+            <hr class="ev-sidebar-divisor">
+            <a href="{% url 'core:index' %}">Área pública</a>
+          </nav>
+        </div>
+        <div class="ev-sidebar-rodape">
+          <span class="ev-sidebar-usuario">{{ user.first_name|default:user.username }}</span>
+          <form method="post" action="{% url 'core:sair' %}">
+            {% csrf_token %}
+            <button type="submit">Sair</button>
+          </form>
+        </div>
+      </aside>
+      <div class="ev-painel-corpo">
+        <div class="ev-painel-topbar-mobile">
+          <span>Escola Verde</span>
+          <button type="button" class="ev-menu-toggle" data-ev-sidebar-open aria-expanded="false" aria-controls="ev-sidebar">Menu</button>
+        </div>
+        {% if messages %}<div class="ev-mensagens" role="status">{% for m in messages %}<p>{{ m }}</p>{% endfor %}</div>{% endif %}
+        <main class="ev-painel-main">
+  {% else %}
+    <header class="ev-topo">
+      <a class="ev-marca" href="{% url 'core:index' %}">Escola Verde</a>
+      <button type="button" class="ev-menu-toggle" data-ev-nav-toggle aria-expanded="false" aria-controls="ev-nav-principal">Menu</button>
+      <nav class="ev-nav" id="ev-nav-principal" aria-label="Principal">
+        <a href="{% url 'core:index' %}#sobre">Sobre</a>
+        <a href="{% url 'core:index' %}#acoes">O que fazemos</a>
+        <a href="{% url 'core:novidades' %}">Ações realizadas</a>
+        {% if user.is_authenticated %}
+          {% if user.is_staff %}
+            <a href="{% url 'core:painel' %}">Painel</a>
+          {% elif perms.core.add_publicacao %}
+            <a href="{% url 'core:publicacao_nova' %}">Nova ação</a>
+          {% endif %}
+          <form method="post" action="{% url 'core:sair' %}" class="ev-sair">
+            {% csrf_token %}
+            <button type="submit">Sair ({{ user.first_name|default:user.username }})</button>
+          </form>
+        {% else %}
+          <a class="ev-nav-acesso" href="{% url 'core:entrar' %}">Acesso da equipe</a>
+        {% endif %}
+      </nav>
+    </header>
+    {% if messages %}<div class="ev-mensagens" role="status">{% for m in messages %}<p>{{ m }}</p>{% endfor %}</div>{% endif %}
+    <main>
+  {% endif %}
+
+  {% block content %}{% endblock %}
+
+  {% if titulo == "Entrar" or request.resolver_match.url_name == "entrar" %}
+    </main>
+  {% elif user.is_authenticated and "/painel/" in request.path %}
+        </main>
+      </div>
+    </div>
+  {% else %}
+    </main>
+    <footer class="ev-rodape">
+      <img src="{% static 'core/img/logo-pev.png' %}" alt="Selo Educação Ambiental PEV, IFSertão-PE Campus Petrolina" width="96" height="96">
+      <div>
+        <p>Programa Escola Verde<br>IFSertão-PE, Campus Petrolina<br>Conteúdo baseado no vídeo institucional do programa.</p>
+        {% if not user.is_authenticated %}
+          <p class="ev-rodape-acesso"><a href="{% url 'core:entrar' %}">Acesso da equipe</a></p>
+        {% endif %}
+      </div>
+    </footer>
+  {% endif %}
 </body>
 </html>

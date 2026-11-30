@@ -1,22 +1,158 @@
 {% extends "core/base.html" %}
 {% block title %}Painel | Escola Verde{% endblock %}
 {% block content %}
-<section class="secao">
-  <h2>Painel do administrador</h2>
-  <p class="botoes">
-    <a class="botao" href="{% url 'core:publicacao_nova' %}">Nova ação</a>
-    <a class="botao" href="{% url 'core:coletas' %}">Coletas de materiais</a>
-    <a class="botao" href="{% url 'core:bolsista_novo' %}">Novo bolsista</a>
-    {% if user.is_superuser %}<a class="botao" href="{% url 'core:administrador_novo' %}">Novo administrador</a>{% endif %}
-  </p>
-  <div class="tabela"><table>
-    <thead><tr><th>Ação</th><th>Data</th><th>Ações</th></tr></thead>
-    <tbody>
-    {% for p in publicacoes %}
-      <tr><td><a href="{% url 'core:novidade' p.pk %}">{{ p.titulo }}</a></td><td>{{ p.data_acao|date:"d/m/Y" }}</td>
-      <td><a href="{% url 'core:publicacao_editar' p.pk %}">Editar</a> | <a href="{% url 'core:publicacao_excluir' p.pk %}">Excluir</a></td></tr>
-    {% empty %}<tr><td colspan="3">Nenhuma ação ainda.</td></tr>{% endfor %}
-    </tbody>
-  </table></div>
+<header class="ev-painel-cabecalho">
+  <div>
+    <h1>Painel</h1>
+    <p class="ev-painel-data">{% now "d/m/Y" %}</p>
+  </div>
+  <div class="ev-botoes ev-botoes--topo">
+    <a class="ev-btn ev-btn--primario" href="{% url 'core:publicacao_nova' %}">Registrar ação</a>
+    <a class="ev-btn ev-btn--secundario" href="{% url 'core:coletas' %}">Coletas de materiais</a>
+  </div>
+</header>
+
+{% comment %}
+  Os cards abaixo exibem automaticamente 'publicacoes|length'.
+  Caso queira preencher os demais depois na view painel(), basta enviar no contexto:
+  total_escolas, total_palestras, total_residuos_kg.
+{% endcomment %}
+<section class="ev-stats" aria-label="Indicadores do programa">
+  <div class="ev-stat">
+    <span class="ev-stat-valor">{{ total_acoes|default:publicacoes|length }}</span>
+    <span class="ev-stat-rotulo">Ações realizadas</span>
+  </div>
+  <div class="ev-stat">
+    <span class="ev-stat-valor">{{ total_escolas|default:"—" }}</span>
+    <span class="ev-stat-rotulo">Escolas atendidas</span>
+  </div>
+  <div class="ev-stat">
+    <span class="ev-stat-valor">{{ total_palestras|default:"—" }}</span>
+    <span class="ev-stat-rotulo">Palestras</span>
+  </div>
+  <div class="ev-stat">
+    <span class="ev-stat-valor">
+      {% if total_residuos_kg is not None %}{{ total_residuos_kg|floatformat:"-2" }} <small>kg</small>{% else %}—{% endif %}
+    </span>
+    <span class="ev-stat-rotulo">Resíduos coletados (kg)</span>
+  </div>
 </section>
+
+<div class="ev-painel-grid">
+  <section aria-labelledby="titulo-acoes-recentes">
+    <div class="ev-painel-bloco-titulo">
+      <h2 id="titulo-acoes-recentes">Ações recentes</h2>
+    </div>
+
+    {% comment %}
+      Filtros preparados para quando a view painel() enviar 'tipos' e 'anos':
+    <form method="get" class="ev-filtros">
+      <div class="ev-field">
+        <label for="p-tipo">Tipo</label>
+        <select id="p-tipo" name="tipo">
+          <option value="">Todos</option>
+          {% for t in tipos %}<option value="{{ t.pk }}" {% if tipo_sel == t.pk|stringformat:"s" %}selected{% endif %}>{{ t }}</option>{% endfor %}
+        </select>
+      </div>
+      <div class="ev-field">
+        <label for="p-ano">Período</label>
+        <select id="p-ano" name="ano">
+          <option value="">Todos</option>
+          {% for a in anos %}<option value="{{ a }}" {% if ano_sel == a|stringformat:"s" %}selected{% endif %}>{{ a }}</option>{% endfor %}
+        </select>
+      </div>
+      <button class="ev-btn ev-btn--primario" type="submit">Filtrar</button>
+    </form>
+    {% endcomment %}
+
+    <div class="ev-table-wrap">
+      <table class="ev-table ev-table--responsiva">
+        <thead>
+          <tr>
+            <th>Data</th>
+            <th>Ação</th>
+            <th>Tipo</th>
+            <th>Local</th>
+            <th>Responsável</th>
+            <th>Ações</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for p in publicacoes %}
+            <tr>
+              <td data-col="data">{{ p.data_acao|date:"d/m/Y" }}</td>
+              <td data-col="titulo">
+                <a href="{% url 'core:novidade' p.pk %}">{{ p.titulo }}</a>
+              </td>
+              <td data-col="tipo">
+                <span class="ev-badge">
+                  {% if p.tipo %}{{ p.get_tipo_display|default:p.tipo }}{% else %}Ação{% endif %}
+                </span>
+              </td>
+              <td data-col="local">{{ p.local|default:"—" }}</td>
+              <td data-col="detalhe">
+                {% if p.autor %}{{ p.autor.first_name|default:p.autor.username }}{% else %}—{% endif %}
+              </td>
+              <td data-col="acoes">
+                <div class="ev-table-acoes">
+                  <a class="ev-link-acao" href="{% url 'core:novidade' p.pk %}">Ver</a>
+                  <a class="ev-link-acao" href="{% url 'core:publicacao_editar' p.pk %}">Editar</a>
+                  <a class="ev-link-acao ev-link-acao--perigo" href="{% url 'core:publicacao_excluir' p.pk %}">Excluir</a>
+                </div>
+              </td>
+            </tr>
+          {% empty %}
+            <tr>
+              <td colspan="6" class="ev-empty">
+                Nenhuma ação registrada ainda.
+                <a href="{% url 'core:publicacao_nova' %}">Registrar ação</a>
+              </td>
+            </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+
+    {% if page_obj.has_other_pages %}
+      <nav class="ev-paginacao" aria-label="Paginação">
+        <span>Página {{ page_obj.number }} de {{ page_obj.paginator.num_pages }}</span>
+        <div class="ev-paginacao-links">
+          {% if page_obj.has_previous %}<a href="?page={{ page_obj.previous_page_number }}">Anterior</a>{% endif %}
+          <span class="is-atual">{{ page_obj.number }}</span>
+          {% if page_obj.has_next %}<a href="?page={{ page_obj.next_page_number }}">Próxima</a>{% endif %}
+        </div>
+      </nav>
+    {% endif %}
+  </section>
+
+  <aside class="ev-card" aria-labelledby="titulo-por-tipo">
+    <div class="ev-painel-bloco-titulo">
+      <h2 id="titulo-por-tipo">Por tipo de atendimento</h2>
+    </div>
+
+    {% comment %}
+      A view painel() pode enviar 'por_tipo' como lista:
+      [{"nome": "Escolas", "total": 12, "percentual": 60}, ...]
+    {% endcomment %}
+    {% if por_tipo %}
+      <ul class="ev-barras">
+        {% for item in por_tipo %}
+          <li>
+            <div class="ev-barra-topo">
+              <span>{{ item.nome }}</span>
+              <span>{{ item.total }}</span>
+            </div>
+            <div class="ev-barra-trilha">
+              <div class="ev-barra-preenchimento" data-percentual="{{ item.percentual|default:0 }}"></div>
+            </div>
+          </li>
+        {% endfor %}
+      </ul>
+    {% else %}
+      <p class="ev-empty" style="padding: 1rem 0; text-align: left;">
+        Sem agrupamento por tipo disponível ainda. Os totais por categoria aparecerão aqui quando configurados na visualização.
+      </p>
+    {% endif %}
+  </aside>
+</div>
 {% endblock %}
