@@ -1,13 +1,30 @@
+from decimal import Decimal
 from functools import wraps
 
 from django.contrib import messages
 from django.contrib.auth.decorators import login_required
 from django.core.exceptions import PermissionDenied
-from django.db.models import Sum
+from django.core.paginator import Paginator
+from django.db.models import Count, Sum
 from django.shortcuts import get_object_or_404, redirect, render
 
 from .forms import AdministradorForm, BolsistaForm, ColetaForm, FotoFormSet, PublicacaoForm, TipoMaterialForm
 from .models import Coleta, Publicacao, TipoMaterial
+
+MESES_PT = [
+    (1, "Janeiro"),
+    (2, "Fevereiro"),
+    (3, "Março"),
+    (4, "Abril"),
+    (5, "Maio"),
+    (6, "Junho"),
+    (7, "Julho"),
+    (8, "Agosto"),
+    (9, "Setembro"),
+    (10, "Outubro"),
+    (11, "Novembro"),
+    (12, "Dezembro"),
+]
 
 
 def somente_admin(view):
@@ -37,14 +54,158 @@ def _formulario(request, form, titulo, botao, **extra):
     return render(request, "core/formulario.html", {"form": form, "titulo": titulo, "botao": botao, **extra})
 
 
+def _paginar(request, qs, por_pagina=10):
+    return Paginator(qs, por_pagina).get_page(request.GET.get("page"))
+
+
+def _filtrar_coletas(request):
+    qs = Coleta.objects.select_related("tipo", "registrado_por")
+    tipo = request.GET.get("tipo", "").strip()
+    ano = request.GET.get("ano", "").strip()
+    mes = request.GET.get("mes", "").strip()
+
+    filtros_ativos = []
+    tipos_qs = TipoMaterial.objects.all()
+
+    if tipo.isdigit():
+        qs = qs.filter(tipo_id=int(tipo))
+        mat = tipos_qs.filter(pk=int(tipo)).first()
+        if mat:
+            filtros_ativos.append(f"Material: {mat.nome}")
+
+    if ano.isdigit():
+        qs = qs.filter(data_coleta__year=int(ano))
+        filtros_ativos.append(f"Ano: {ano}")
+
+    if mes.isdigit() and 1 <= int(mes) <= 12:
+        qs = qs.filter(data_coleta__month=int(mes))
+        nome_mes = dict(MESES_PT).get(int(mes), mes)
+        filtros_ativos.append(f"Mês: {nome_mes}")
+
+    unidades = dict(TipoMaterial.UNIDADES)
+    brutos = list(
+        qs.values("tipo__nome", "tipo__unidade")
+        .annotate(total=Sum("quantidade"))
+        .order_by("-total", "tipo__nome")
+    )
+
+    max_por_unidade = {}
+    for item in brutos:
+        u = item["tipo__unidade"]
+        val = float(item["total"] or 0)
+        if val > max_por_unidade.get(u, 0):
+            max_por_unidade[u] = val
+
+    totais = []
+    for item in brutos:
+        u = item["tipo__unidade"]
+        val = float(item["total"] or 0)
+        topo = max_por_unidade.get(u, 0)
+        pct = round((val / topo) * 100) if topo > 0 else 0
+        totais.append({
+            "nome": item["tipo__nome"],
+            "total": item["total"],
+            "unidade": unidades[u],
+            "percentual": max(pct, 4) if val > 0 else 0,
+        })
+
+    total_kg = qs.filter(tipo__unidade="kg").aggregate(t=Sum("quantidade"))["t"] or Decimal("0")
+    anos = [d.year for d in Coleta.objects.dates("data_coleta", "year", order="DESC")]
+
+    return {
+        "coletas_qs": qs,
+        "totais": totais,
+        "total_residuos_kg": total_kg,
+        "tipos": tipos_qs,
+        "anos": anos,
+        "meses": MESES_PT,
+        "tipo_sel": tipo,
+        "ano_sel": ano,
+        "mes_sel": mes,
+        "tem_filtro": bool(filtros_ativos),
+        "filtros_ativos": filtros_ativos,
+    }
+
+
+def _resumo_acoes():
+    agregado = Publicacao.objects.aggregate(total=Count("id"), pessoas=Sum("pessoas_atendidas"))
+    total_acoes = agregado["total"] or 0
+    total_pessoas = agregado["pessoas"] or 0
+
+    contagens = {
+        row["tipo"]: row["total"]
+        for row in Publicacao.objects.values("tipo").annotate(total=Count("id"))
+    }
+
+    por_tipo = []
+    for chave, rotulo in Publicacao.TIPOS_ACAO:
+        qtd = contagens.get(chave, 0)
+        if qtd > 0 or total_acoes == 0:
+            pct = round((qtd / total_acoes) * 100) if total_acoes > 0 else 0
+            por_tipo.append({
+                "chave": chave,
+                "nome": rotulo,
+                "total": qtd,
+                "percentual": max(pct, 4) if qtd > 0 else 0,
+            })
+
+    return {
+        "total_acoes": total_acoes,
+        "total_pessoas": total_pessoas,
+        "total_escolas": contagens.get("escola", 0),
+        "total_palestras": contagens.get("palestra", 0),
+        "por_tipo": por_tipo,
+    }
+
+
 def index(request):
-    return render(request, "core/index.html")
+    acoes = _resumo_acoes()
+    total_kg = Coleta.objects.filter(tipo__unidade="kg").aggregate(t=Sum("quantidade"))["t"] or Decimal("0")
+    return render(request, "core/index.html", {
+        "total_acoes": acoes["total_acoes"],
+        "total_pessoas": acoes["total_pessoas"],
+        "total_residuos_kg": total_kg,
+    })
+
+
+def indicadores(request):
+    dados_coletas = _filtrar_coletas(request)
+    dados_acoes = _resumo_acoes()
+    page_coletas = _paginar(request, dados_coletas["coletas_qs"], por_pagina=10)
+    return render(request, "core/indicadores.html", {
+        **dados_coletas,
+        **dados_acoes,
+        "coletas": page_coletas,
+        "page_obj": page_coletas,
+    })
 
 
 def novidades(request):
     qs = Publicacao.objects.all()
-    total = qs.aggregate(t=Sum("pessoas_atendidas"))["t"] or 0
-    return render(request, "core/novidades.html", {"publicacoes": qs, "total_acoes": qs.count(), "total_pessoas": total})
+    tipo = request.GET.get("tipo", "").strip()
+    ano = request.GET.get("ano", "").strip()
+
+    chaves_validas = {k for k, _ in Publicacao.TIPOS_ACAO}
+    if tipo in chaves_validas:
+        qs = qs.filter(tipo=tipo)
+    if ano.isdigit():
+        qs = qs.filter(data_acao__year=int(ano))
+
+    agregado = qs.aggregate(t=Sum("pessoas_atendidas"))
+    anos = [d.year for d in Publicacao.objects.dates("data_acao", "year", order="DESC")]
+    page_obj = _paginar(request, qs, por_pagina=8)
+
+    return render(request, "core/novidades.html", {
+        "publicacoes": page_obj,
+        "page_obj": page_obj,
+        "total_acoes": qs.count(),
+        "total_pessoas": agregado["t"] or 0,
+        "tipos_acao": Publicacao.TIPOS_ACAO,
+        "anos": anos,
+        "tipo_sel": tipo,
+        "ano_sel": ano,
+        "tem_filtro": bool(tipo or ano),
+    })
 
 
 def novidade(request, pk):
@@ -53,7 +214,18 @@ def novidade(request, pk):
 
 @somente_admin
 def painel(request):
-    return render(request, "core/painel.html", {"publicacoes": Publicacao.objects.all()})
+    dados_coletas = _filtrar_coletas(request)
+    dados_acoes = _resumo_acoes()
+    page_acoes = _paginar(request, Publicacao.objects.select_related("autor"), por_pagina=8)
+    coletas_recentes = dados_coletas["coletas_qs"][:6]
+
+    return render(request, "core/painel.html", {
+        **dados_coletas,
+        **dados_acoes,
+        "coletas_recentes": coletas_recentes,
+        "publicacoes": page_acoes,
+        "page_obj": page_acoes,
+    })
 
 
 def _salvar_acao(request, obj=None):
@@ -95,21 +267,12 @@ def administrador_novo(request):
 
 @somente_admin
 def coletas(request):
-    qs = Coleta.objects.select_related("tipo")
-    tipo, ano = request.GET.get("tipo", ""), request.GET.get("ano", "")
-    if tipo.isdigit():
-        qs = qs.filter(tipo_id=tipo)
-    if ano.isdigit():
-        qs = qs.filter(data_coleta__year=ano)
-    unidades = dict(TipoMaterial.UNIDADES)
-    totais = [
-        {"nome": t["tipo__nome"], "total": t["total"], "unidade": unidades[t["tipo__unidade"]]}
-        for t in qs.values("tipo__nome", "tipo__unidade").annotate(total=Sum("quantidade")).order_by("tipo__nome")
-    ]
-    anos = [d.year for d in Coleta.objects.dates("data_coleta", "year", order="DESC")]
+    dados = _filtrar_coletas(request)
+    page_obj = _paginar(request, dados["coletas_qs"], por_pagina=12)
     return render(request, "core/coletas.html", {
-        "coletas": qs, "totais": totais, "tipos": TipoMaterial.objects.all(), "anos": anos,
-        "tipo_sel": tipo, "ano_sel": ano,
+        **dados,
+        "coletas": page_obj,
+        "page_obj": page_obj,
     })
 
 
@@ -134,8 +297,10 @@ def coleta_excluir(request, pk):
         obj.delete()
         messages.success(request, "Coleta excluída.")
         return redirect("core:coletas")
-    return _formulario(request, None, f"Excluir a coleta de {obj.tipo} em {obj.data_coleta:%d/%m/%Y}?", "Excluir",
-                       aviso="Esta ação não pode ser desfeita.")
+    return _formulario(
+        request, None, f"Excluir a coleta de {obj.tipo} em {obj.data_coleta:%d/%m/%Y}?", "Excluir",
+        aviso="Esta ação não pode ser desfeita.",
+    )
 
 
 @somente_admin
@@ -165,5 +330,7 @@ def bolsista_novo(request):
         u = form.save()
         messages.success(request, f"Conta do bolsista criada. Usuário de acesso: {u.username}. Repasse a senha a ele.")
         return redirect("core:painel")
-    return _formulario(request, form, "Novo bolsista", "Criar conta do bolsista",
-                       aviso="O bolsista poderá apenas cadastrar novas ações. O e-mail será o usuário de acesso.")
+    return _formulario(
+        request, form, "Novo bolsista", "Criar conta do bolsista",
+        aviso="O bolsista poderá apenas cadastrar novas ações. O e-mail será o usuário de acesso.",
+    )

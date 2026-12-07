@@ -29,6 +29,7 @@
               <a href="{% url 'core:painel' %}" class="{% if request.resolver_match.url_name == 'painel' %}is-active{% endif %}">Painel</a>
             {% endif %}
             <a href="{% url 'core:novidades' %}" class="{% if request.resolver_match.url_name == 'novidades' %}is-active{% endif %}">Ações</a>
+            <a href="{% url 'core:indicadores' %}" class="{% if request.resolver_match.url_name == 'indicadores' %}is-active{% endif %}">Indicadores públicos</a>
             {% if user.is_staff or perms.core.add_publicacao %}
               <a href="{% url 'core:publicacao_nova' %}" class="{% if request.resolver_match.url_name == 'publicacao_nova' %}is-active{% endif %}">Nova ação</a>
             {% endif %}
@@ -65,7 +66,8 @@
       <nav class="ev-nav" id="ev-nav-principal" aria-label="Principal">
         <a href="{% url 'core:index' %}#sobre">Sobre</a>
         <a href="{% url 'core:index' %}#acoes">O que fazemos</a>
-        <a href="{% url 'core:novidades' %}">Ações realizadas</a>
+        <a href="{% url 'core:novidades' %}" class="{% if request.resolver_match.url_name == 'novidades' or request.resolver_match.url_name == 'novidade' %}is-active{% endif %}">Ações realizadas</a>
+        <a href="{% url 'core:indicadores' %}" class="{% if request.resolver_match.url_name == 'indicadores' %}is-active{% endif %}">Indicadores</a>
         {% if user.is_authenticated %}
           {% if user.is_staff %}
             <a href="{% url 'core:painel' %}">Painel</a>

@@ -13,116 +13,138 @@
   </div>
 </header>
 
-<form method="get" class="ev-filtros">
-  <div class="ev-field">
-    <label for="filtro-tipo">Material</label>
-    <select id="filtro-tipo" name="tipo">
-      <option value="">Todos</option>
-      {% for t in tipos %}
-        <option value="{{ t.pk }}" {% if tipo_sel == t.pk|stringformat:"s" %}selected{% endif %}>{{ t.nome }}</option>
-      {% endfor %}
-    </select>
-  </div>
-  <div class="ev-field">
-    <label for="filtro-ano">Ano</label>
-    <select id="filtro-ano" name="ano">
-      <option value="">Todos</option>
-      {% for a in anos %}
-        <option value="{{ a }}" {% if ano_sel == a|stringformat:"s" %}selected{% endif %}>{{ a }}</option>
-      {% endfor %}
-    </select>
-  </div>
-  <button class="ev-btn ev-btn--primario" type="submit">Filtrar</button>
-</form>
-
-<div class="ev-painel-grid">
-  <section aria-labelledby="titulo-registros">
-    <div class="ev-painel-bloco-titulo">
-      <h2 id="titulo-registros">Registros</h2>
+<div data-ev-filtro-alvo>
+  <form method="get" action="{% url 'core:coletas' %}" class="ev-filtros" data-ev-ajax-filtro>
+    <div class="ev-field">
+      <label for="filtro-tipo">Material</label>
+      <select id="filtro-tipo" name="tipo">
+        <option value="">Todos os materiais</option>
+        {% for t in tipos %}
+          <option value="{{ t.pk }}" {% if tipo_sel == t.pk|stringformat:"s" %}selected{% endif %}>{{ t.nome }}</option>
+        {% endfor %}
+      </select>
     </div>
-    <div class="ev-table-wrap">
-      <table class="ev-table ev-table--responsiva">
-        <thead>
-          <tr>
-            <th>Data</th>
-            <th>Material</th>
-            <th>Quantidade</th>
-            <th>Destinação</th>
-            <th>Certificado</th>
-            <th>Ações</th>
-          </tr>
-        </thead>
-        <tbody>
-          {% for c in coletas %}
+    <div class="ev-field">
+      <label for="filtro-ano">Ano</label>
+      <select id="filtro-ano" name="ano">
+        <option value="">Todos os anos</option>
+        {% for a in anos %}
+          <option value="{{ a }}" {% if ano_sel == a|stringformat:"s" %}selected{% endif %}>{{ a }}</option>
+        {% endfor %}
+      </select>
+    </div>
+    <div class="ev-field">
+      <label for="filtro-mes">Mês</label>
+      <select id="filtro-mes" name="mes">
+        <option value="">Todos os meses</option>
+        {% for num, nome in meses %}
+          <option value="{{ num }}" {% if mes_sel == num|stringformat:"s" %}selected{% endif %}>{{ nome }}</option>
+        {% endfor %}
+      </select>
+    </div>
+    <div class="ev-filtros-acoes">
+      <button class="ev-btn ev-btn--primario" type="submit">Filtrar</button>
+      {% if tem_filtro %}
+        <a class="ev-btn-cancelar" href="{% url 'core:coletas' %}" data-ev-filtro-limpar>Limpar</a>
+      {% endif %}
+    </div>
+  </form>
+
+  {% if tem_filtro %}
+    <div class="ev-filtros-resumo" role="status">
+      <span>Filtro aplicado:</span>
+      {% for f in filtros_ativos %}<span class="ev-chip">{{ f }}</span>{% endfor %}
+    </div>
+  {% endif %}
+
+  <div class="ev-painel-grid">
+    <section aria-labelledby="titulo-registros">
+      <div class="ev-painel-bloco-titulo">
+        <h2 id="titulo-registros">Registros</h2>
+      </div>
+      <div class="ev-table-wrap">
+        <table class="ev-table ev-table--responsiva">
+          <thead>
             <tr>
-              <td data-col="data">{{ c.data_coleta|date:"d/m/Y" }}</td>
-              <td data-col="tipo"><span class="ev-badge">{{ c.tipo.nome }}</span></td>
-              <td data-col="titulo">{{ c.quantidade|floatformat:"-2" }} {{ c.tipo.get_unidade_display }}</td>
-              <td data-col="local">{{ c.destinacao }}</td>
-              <td data-col="detalhe">
-                {% if c.certificado %}
-                  <a class="ev-link-acao" href="{{ c.certificado.url }}">Abrir certificado</a>
-                {% else %}
-                  —
-                {% endif %}
-              </td>
-              <td data-col="acoes">
-                <div class="ev-table-acoes">
-                  <a class="ev-link-acao" href="{% url 'core:coleta_editar' c.pk %}">Editar</a>
-                  <a class="ev-link-acao ev-link-acao--perigo" href="{% url 'core:coleta_excluir' c.pk %}">Excluir</a>
-                </div>
-              </td>
+              <th>Data</th>
+              <th>Material</th>
+              <th>Quantidade</th>
+              <th>Destinação</th>
+              <th>Certificado</th>
+              <th>Ações</th>
             </tr>
-          {% empty %}
-            <tr>
-              <td colspan="6" class="ev-empty">
-                Nenhuma coleta registrada.
-                <a href="{% url 'core:coleta_nova' %}">Nova coleta</a>
-              </td>
-            </tr>
-          {% endfor %}
-        </tbody>
-      </table>
-    </div>
+          </thead>
+          <tbody>
+            {% for c in coletas %}
+              <tr>
+                <td data-col="data">{{ c.data_coleta|date:"d/m/Y" }}</td>
+                <td data-col="tipo"><span class="ev-badge">{{ c.tipo.nome }}</span></td>
+                <td data-col="titulo">{{ c.quantidade|floatformat:"-2" }} {{ c.tipo.get_unidade_display }}</td>
+                <td data-col="local">{{ c.destinacao|default:"—" }}</td>
+                <td data-col="detalhe">
+                  {% if c.certificado %}
+                    <a class="ev-link-acao" href="{{ c.certificado.url }}" target="_blank" rel="noopener noreferrer">Abrir certificado</a>
+                  {% else %}
+                    —
+                  {% endif %}
+                </td>
+                <td data-col="acoes">
+                  <div class="ev-table-acoes">
+                    <a class="ev-link-acao" href="{% url 'core:coleta_editar' c.pk %}">Editar</a>
+                    <a class="ev-link-acao ev-link-acao--perigo" href="{% url 'core:coleta_excluir' c.pk %}">Excluir</a>
+                  </div>
+                </td>
+              </tr>
+            {% empty %}
+              <tr>
+                <td colspan="6" class="ev-empty">
+                  Nenhuma coleta registrada.
+                  <a href="{% url 'core:coleta_nova' %}">Nova coleta</a>
+                </td>
+              </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
 
-    {% if page_obj.has_other_pages %}
-      <nav class="ev-paginacao" aria-label="Paginação">
-        <span>Página {{ page_obj.number }} de {{ page_obj.paginator.num_pages }}</span>
-        <div class="ev-paginacao-links">
-          {% if page_obj.has_previous %}<a href="?page={{ page_obj.previous_page_number }}{% if tipo_sel %}&tipo={{ tipo_sel }}{% endif %}{% if ano_sel %}&ano={{ ano_sel }}{% endif %}">Anterior</a>{% endif %}
-          <span class="is-atual">{{ page_obj.number }}</span>
-          {% if page_obj.has_next %}<a href="?page={{ page_obj.next_page_number }}{% if tipo_sel %}&tipo={{ tipo_sel }}{% endif %}{% if ano_sel %}&ano={{ ano_sel }}{% endif %}">Próxima</a>{% endif %}
-        </div>
-      </nav>
-    {% endif %}
-  </section>
+      {% if page_obj.has_other_pages %}
+        <nav class="ev-paginacao" aria-label="Paginação">
+          <span>Página {{ page_obj.number }} de {{ page_obj.paginator.num_pages }}</span>
+          <div class="ev-paginacao-links">
+            {% if page_obj.has_previous %}
+              <a href="?page={{ page_obj.previous_page_number }}{% if tipo_sel %}&tipo={{ tipo_sel }}{% endif %}{% if ano_sel %}&ano={{ ano_sel }}{% endif %}{% if mes_sel %}&mes={{ mes_sel }}{% endif %}">Anterior</a>
+            {% endif %}
+            <span class="is-atual">{{ page_obj.number }}</span>
+            {% if page_obj.has_next %}
+              <a href="?page={{ page_obj.next_page_number }}{% if tipo_sel %}&tipo={{ tipo_sel }}{% endif %}{% if ano_sel %}&ano={{ ano_sel }}{% endif %}{% if mes_sel %}&mes={{ mes_sel }}{% endif %}">Próxima</a>
+            {% endif %}
+          </div>
+        </nav>
+      {% endif %}
+    </section>
 
-  <aside class="ev-card" aria-labelledby="titulo-totais">
-    <div class="ev-painel-bloco-titulo">
-      <h2 id="titulo-totais">Totais</h2>
-    </div>
-    <div class="ev-table-wrap" style="border:0;">
-      <table class="ev-table">
-        <thead>
-          <tr>
-            <th>Material</th>
-            <th>Total</th>
-          </tr>
-        </thead>
-        <tbody>
+    <aside class="ev-card" aria-labelledby="titulo-totais">
+      <div class="ev-painel-bloco-titulo">
+        <h2 id="titulo-totais">Totais</h2>
+      </div>
+      {% if totais %}
+        <ul class="ev-barras">
           {% for t in totais %}
-            <tr>
-              <td>{{ t.nome }}</td>
-              <td><strong>{{ t.total|floatformat:"-2" }} {{ t.unidade }}</strong></td>
-            </tr>
-          {% empty %}
-            <tr>
-              <td colspan="2" class="ev-empty">Nenhuma coleta encontrada.</td>
-            </tr>
+            <li>
+              <div class="ev-barra-topo">
+                <span>{{ t.nome }}</span>
+                <span>{{ t.total|floatformat:"-2" }} {{ t.unidade }}</span>
+              </div>
+              <div class="ev-barra-trilha">
+                <div class="ev-barra-preenchimento" data-percentual="{{ t.percentual }}"></div>
+              </div>
+            </li>
           {% endfor %}
-        </tbody>
-      </table>
-    </div>
-  </aside>
+        </ul>
+      {% else %}
+        <p class="ev-empty" style="padding: 1rem 0; text-align: left;">Nenhuma coleta encontrada.</p>
+      {% endif %}
+    </aside>
+  </div>
 </div>
 {% endblock %}

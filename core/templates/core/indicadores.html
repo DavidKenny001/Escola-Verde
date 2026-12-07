@@ -1,0 +1,185 @@
+{% extends "core/base.html" %}
+{% block title %}Indicadores públicos | Escola Verde{% endblock %}
+{% block content %}
+<section class="ev-secao">
+  <header class="ev-secao-cabecalho">
+    <div>
+      <h1>Indicadores do programa</h1>
+      <p class="ev-secao-sub">Transparência pública das ações ambientais realizadas e dos resíduos destinados corretamente pelo Campus Petrolina.</p>
+    </div>
+    <a class="ev-btn ev-btn--secundario" href="{% url 'core:novidades' %}">Ver ações realizadas</a>
+  </header>
+
+  <div data-ev-filtro-alvo>
+    <form method="get" action="{% url 'core:indicadores' %}" class="ev-filtros" data-ev-ajax-filtro>
+      <div class="ev-field">
+        <label for="ind-tipo">Material coletado</label>
+        <select id="ind-tipo" name="tipo">
+          <option value="">Todos os materiais</option>
+          {% for t in tipos %}
+            <option value="{{ t.pk }}" {% if tipo_sel == t.pk|stringformat:"s" %}selected{% endif %}>{{ t.nome }}</option>
+          {% endfor %}
+        </select>
+      </div>
+      <div class="ev-field">
+        <label for="ind-ano">Ano</label>
+        <select id="ind-ano" name="ano">
+          <option value="">Todos os anos</option>
+          {% for a in anos %}
+            <option value="{{ a }}" {% if ano_sel == a|stringformat:"s" %}selected{% endif %}>{{ a }}</option>
+          {% endfor %}
+        </select>
+      </div>
+      <div class="ev-field">
+        <label for="ind-mes">Mês</label>
+        <select id="ind-mes" name="mes">
+          <option value="">Todos os meses</option>
+          {% for num, nome in meses %}
+            <option value="{{ num }}" {% if mes_sel == num|stringformat:"s" %}selected{% endif %}>{{ nome }}</option>
+          {% endfor %}
+        </select>
+      </div>
+      <div class="ev-filtros-acoes">
+        <button class="ev-btn ev-btn--primario" type="submit">Filtrar</button>
+        {% if tem_filtro %}
+          <a class="ev-btn-cancelar" href="{% url 'core:indicadores' %}" data-ev-filtro-limpar>Limpar</a>
+        {% endif %}
+      </div>
+    </form>
+
+    {% if tem_filtro %}
+      <div class="ev-filtros-resumo" role="status">
+        <span>Filtro aplicado nas coletas:</span>
+        {% for f in filtros_ativos %}<span class="ev-chip">{{ f }}</span>{% endfor %}
+      </div>
+    {% endif %}
+
+    <section class="ev-stats" aria-label="Indicadores consolidados">
+      <div class="ev-stat">
+        <span class="ev-stat-valor">{{ total_acoes }}</span>
+        <span class="ev-stat-rotulo">Ações registradas</span>
+      </div>
+      <div class="ev-stat">
+        <span class="ev-stat-valor">{{ total_pessoas }}</span>
+        <span class="ev-stat-rotulo">Pessoas atendidas</span>
+      </div>
+      <div class="ev-stat">
+        <span class="ev-stat-valor">{{ total_escolas }}</span>
+        <span class="ev-stat-rotulo">Atendimentos a escolas</span>
+      </div>
+      <div class="ev-stat">
+        <span class="ev-stat-valor">{{ total_residuos_kg|floatformat:"-2" }} <small>kg</small></span>
+        <span class="ev-stat-rotulo">Resíduos coletados (kg)</span>
+      </div>
+    </section>
+
+    <div class="ev-painel-grid">
+      <section aria-labelledby="titulo-ind-registros">
+        <div class="ev-painel-bloco-titulo">
+          <h2 id="titulo-ind-registros">Registros de coleta e destinação</h2>
+        </div>
+
+        <div class="ev-table-wrap">
+          <table class="ev-table ev-table--responsiva">
+            <thead>
+              <tr>
+                <th>Data</th>
+                <th>Material</th>
+                <th>Quantidade</th>
+                <th>Destinação</th>
+                <th>Certificado</th>
+              </tr>
+            </thead>
+            <tbody>
+              {% for c in coletas %}
+                <tr>
+                  <td data-col="data">{{ c.data_coleta|date:"d/m/Y" }}</td>
+                  <td data-col="tipo"><span class="ev-badge">{{ c.tipo.nome }}</span></td>
+                  <td data-col="titulo">{{ c.quantidade|floatformat:"-2" }} {{ c.tipo.get_unidade_display }}</td>
+                  <td data-col="local">{{ c.destinacao|default:"—" }}</td>
+                  <td data-col="acoes">
+                    {% if c.certificado %}
+                      <a class="ev-link-acao" href="{{ c.certificado.url }}" target="_blank" rel="noopener noreferrer">Ver certificado</a>
+                    {% else %}
+                      <span class="ev-data" style="margin:0">—</span>
+                    {% endif %}
+                  </td>
+                </tr>
+              {% empty %}
+                <tr>
+                  <td colspan="5" class="ev-empty">
+                    Nenhuma coleta encontrada para os filtros selecionados.
+                  </td>
+                </tr>
+              {% endfor %}
+            </tbody>
+          </table>
+        </div>
+
+        {% if page_obj.has_other_pages %}
+          <nav class="ev-paginacao" aria-label="Paginação">
+            <span>Página {{ page_obj.number }} de {{ page_obj.paginator.num_pages }}</span>
+            <div class="ev-paginacao-links">
+              {% if page_obj.has_previous %}
+                <a href="?page={{ page_obj.previous_page_number }}{% if tipo_sel %}&tipo={{ tipo_sel }}{% endif %}{% if ano_sel %}&ano={{ ano_sel }}{% endif %}{% if mes_sel %}&mes={{ mes_sel }}{% endif %}">Anterior</a>
+              {% endif %}
+              <span class="is-atual">{{ page_obj.number }}</span>
+              {% if page_obj.has_next %}
+                <a href="?page={{ page_obj.next_page_number }}{% if tipo_sel %}&tipo={{ tipo_sel }}{% endif %}{% if ano_sel %}&ano={{ ano_sel }}{% endif %}{% if mes_sel %}&mes={{ mes_sel }}{% endif %}">Próxima</a>
+              {% endif %}
+            </div>
+          </nav>
+        {% endif %}
+      </section>
+
+      <div style="display:grid; gap:1.25rem;">
+        <aside class="ev-card" aria-labelledby="titulo-ind-materiais">
+          <div class="ev-painel-bloco-titulo">
+            <h2 id="titulo-ind-materiais">Totais por material</h2>
+          </div>
+          {% if totais %}
+            <ul class="ev-barras">
+              {% for t in totais %}
+                <li>
+                  <div class="ev-barra-topo">
+                    <span>{{ t.nome }}</span>
+                    <span>{{ t.total|floatformat:"-2" }} {{ t.unidade }}</span>
+                  </div>
+                  <div class="ev-barra-trilha">
+                    <div class="ev-barra-preenchimento" data-percentual="{{ t.percentual }}"></div>
+                  </div>
+                </li>
+              {% endfor %}
+            </ul>
+          {% else %}
+            <p class="ev-empty" style="padding:0.75rem 0; text-align:left;">Sem coletas para o recorte atual.</p>
+          {% endif %}
+        </aside>
+
+        <aside class="ev-card" aria-labelledby="titulo-ind-acoes">
+          <div class="ev-painel-bloco-titulo">
+            <h2 id="titulo-ind-acoes">Ações por tipo</h2>
+          </div>
+          {% if total_acoes > 0 %}
+            <ul class="ev-barras">
+              {% for item in por_tipo %}
+                <li>
+                  <div class="ev-barra-topo">
+                    <span>{{ item.nome }}</span>
+                    <span>{{ item.total }}</span>
+                  </div>
+                  <div class="ev-barra-trilha">
+                    <div class="ev-barra-preenchimento" data-percentual="{{ item.percentual }}"></div>
+                  </div>
+                </li>
+              {% endfor %}
+            </ul>
+          {% else %}
+            <p class="ev-empty" style="padding:0.75rem 0; text-align:left;">Nenhuma ação registrada ainda.</p>
+          {% endif %}
+        </aside>
+      </div>
+    </div>
+  </div>
+</section>
+{% endblock %}

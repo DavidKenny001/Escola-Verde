@@ -3,51 +3,65 @@
 {% block content %}
 <section class="ev-secao">
   <h1>Ações realizadas</h1>
-  <p class="ev-resumo"><strong>{{ total_acoes }}</strong> ações registradas e <strong>{{ total_pessoas }}</strong> pessoas atendidas.</p>
 
-  {% comment %}
-    Filtros preparados para quando a view novidades() enviar 'tipos' e 'anos':
-  <form method="get" class="ev-filtros">
-    <div class="ev-field">
-      <label for="f-tipo">Tipo</label>
-      <select id="f-tipo" name="tipo">
-        <option value="">Todos</option>
-        {% for t in tipos %}<option value="{{ t.pk }}" {% if tipo_sel == t.pk|stringformat:"s" %}selected{% endif %}>{{ t }}</option>{% endfor %}
-      </select>
-    </div>
-    <div class="ev-field">
-      <label for="f-ano">Período</label>
-      <select id="f-ano" name="ano">
-        <option value="">Todos os anos</option>
-        {% for a in anos %}<option value="{{ a }}" {% if ano_sel == a|stringformat:"s" %}selected{% endif %}>{{ a }}</option>{% endfor %}
-      </select>
-    </div>
-    <button class="ev-btn ev-btn--primario" type="submit">Filtrar</button>
-  </form>
-  {% endcomment %}
-
-  {% for p in publicacoes %}
-    <article class="ev-item">
-      {% if p.imagem %}<img src="{{ p.imagem.url }}" alt="{{ p.titulo }}">{% endif %}
-      <div>
-        <h2><a href="{% url 'core:novidade' p.pk %}">{{ p.titulo }}</a></h2>
-        <p class="ev-data">{{ p.data_acao|date:"d/m/Y" }}{% if p.local %} | {{ p.local }}{% endif %}{% if p.pessoas_atendidas %} | {{ p.pessoas_atendidas }} pessoas{% endif %}</p>
-        <p>{{ p.texto|truncatewords:35 }}</p>
+  <div data-ev-filtro-alvo>
+    <form method="get" action="{% url 'core:novidades' %}" class="ev-filtros" data-ev-ajax-filtro>
+      <div class="ev-field">
+        <label for="f-tipo">Tipo de ação</label>
+        <select id="f-tipo" name="tipo">
+          <option value="">Todos os tipos</option>
+          {% for chave, rotulo in tipos_acao %}
+            <option value="{{ chave }}" {% if tipo_sel == chave %}selected{% endif %}>{{ rotulo }}</option>
+          {% endfor %}
+        </select>
       </div>
-    </article>
-  {% empty %}
-    <div class="ev-card ev-empty">Ainda não há publicações registradas.</div>
-  {% endfor %}
-
-  {% if page_obj.has_other_pages %}
-    <nav class="ev-paginacao" aria-label="Paginação">
-      <span>Página {{ page_obj.number }} de {{ page_obj.paginator.num_pages }}</span>
-      <div class="ev-paginacao-links">
-        {% if page_obj.has_previous %}<a href="?page={{ page_obj.previous_page_number }}">Anterior</a>{% endif %}
-        <span class="is-atual">{{ page_obj.number }}</span>
-        {% if page_obj.has_next %}<a href="?page={{ page_obj.next_page_number }}">Próxima</a>{% endif %}
+      <div class="ev-field">
+        <label for="f-ano">Ano</label>
+        <select id="f-ano" name="ano">
+          <option value="">Todos os anos</option>
+          {% for a in anos %}
+            <option value="{{ a }}" {% if ano_sel == a|stringformat:"s" %}selected{% endif %}>{{ a }}</option>
+          {% endfor %}
+        </select>
       </div>
-    </nav>
-  {% endif %}
+      <div class="ev-filtros-acoes">
+        <button class="ev-btn ev-btn--primario" type="submit">Filtrar</button>
+        {% if tem_filtro %}
+          <a class="ev-btn-cancelar" href="{% url 'core:novidades' %}" data-ev-filtro-limpar>Limpar</a>
+        {% endif %}
+      </div>
+    </form>
+
+    <p class="ev-resumo"><strong>{{ total_acoes }}</strong> ações registradas e <strong>{{ total_pessoas }}</strong> pessoas atendidas.</p>
+
+    {% for p in publicacoes %}
+      <article class="ev-item">
+        {% if p.imagem %}<img src="{{ p.imagem.url }}" alt="{{ p.titulo }}">{% endif %}
+        <div>
+          <p style="margin:0 0 0.35rem"><span class="ev-badge">{{ p.get_tipo_display }}</span></p>
+          <h2><a href="{% url 'core:novidade' p.pk %}">{{ p.titulo }}</a></h2>
+          <p class="ev-data">{{ p.data_acao|date:"d/m/Y" }}{% if p.local %} | {{ p.local }}{% endif %}{% if p.pessoas_atendidas %} | {{ p.pessoas_atendidas }} pessoas{% endif %}</p>
+          <p>{{ p.texto|truncatewords:35 }}</p>
+        </div>
+      </article>
+    {% empty %}
+      <div class="ev-card ev-empty">Nenhuma ação encontrada para os filtros selecionados.</div>
+    {% endfor %}
+
+    {% if page_obj.has_other_pages %}
+      <nav class="ev-paginacao" aria-label="Paginação">
+        <span>Página {{ page_obj.number }} de {{ page_obj.paginator.num_pages }}</span>
+        <div class="ev-paginacao-links">
+          {% if page_obj.has_previous %}
+            <a href="?page={{ page_obj.previous_page_number }}{% if tipo_sel %}&tipo={{ tipo_sel }}{% endif %}{% if ano_sel %}&ano={{ ano_sel }}{% endif %}">Anterior</a>
+          {% endif %}
+          <span class="is-atual">{{ page_obj.number }}</span>
+          {% if page_obj.has_next %}
+            <a href="?page={{ page_obj.next_page_number }}{% if tipo_sel %}&tipo={{ tipo_sel }}{% endif %}{% if ano_sel %}&ano={{ ano_sel }}{% endif %}">Próxima</a>
+          {% endif %}
+        </div>
+      </nav>
+    {% endif %}
+  </div>
 </section>
 {% endblock %}

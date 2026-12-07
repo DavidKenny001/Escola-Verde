@@ -30,7 +30,7 @@ class AdministradorForm(CadastroForm):
 class PublicacaoForm(forms.ModelForm):
     class Meta:
         model = Publicacao
-        fields = ("titulo", "data_acao", "local", "pessoas_atendidas", "texto", "imagem", "video_url")
+        fields = ("titulo", "tipo", "data_acao", "local", "pessoas_atendidas", "texto", "imagem", "video_url")
         widgets = {"data_acao": forms.DateInput(attrs={"type": "date"}, format="%Y-%m-%d")}
 
     def clean_video_url(self):
@@ -66,8 +66,10 @@ class ColetaForm(forms.ModelForm):
     class Meta:
         model = Coleta
         fields = ("tipo", "data_coleta", "quantidade", "destinacao", "certificado", "observacoes")
-        widgets = {"data_coleta": forms.DateInput(attrs={"type": "date"}, format="%Y-%m-%d"),
-                   "observacoes": forms.Textarea(attrs={"rows": 3})}
+        widgets = {
+            "data_coleta": forms.DateInput(attrs={"type": "date"}, format="%Y-%m-%d"),
+            "observacoes": forms.Textarea(attrs={"rows": 3}),
+        }
 
     def clean_certificado(self):
         c = self.cleaned_data.get("certificado")

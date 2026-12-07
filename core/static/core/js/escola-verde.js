@@ -1,6 +1,8 @@
-/* Comportamentos mínimos de interface — Escola Verde */
+/* Comportamentos e micro-interações — Escola Verde */
 (function () {
   "use strict";
+
+  var reduzMovimento = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 
   // 1. Menu da barra pública no mobile
   var publicToggle = document.querySelector("[data-ev-nav-toggle]");
@@ -25,15 +27,9 @@
     if (abrirSidebar) abrirSidebar.setAttribute("aria-expanded", String(abrir));
   }
 
-  if (abrirSidebar) {
-    abrirSidebar.addEventListener("click", function () { toggleSidebar(true); });
-  }
-  if (fecharSidebar) {
-    fecharSidebar.addEventListener("click", function () { toggleSidebar(false); });
-  }
-  if (overlay) {
-    overlay.addEventListener("click", function () { toggleSidebar(false); });
-  }
+  if (abrirSidebar) abrirSidebar.addEventListener("click", function () { toggleSidebar(true); });
+  if (fecharSidebar) fecharSidebar.addEventListener("click", function () { toggleSidebar(false); });
+  if (overlay) overlay.addEventListener("click", function () { toggleSidebar(false); });
   document.addEventListener("keydown", function (e) {
     if (e.key === "Escape" && sidebar && sidebar.classList.contains("is-open")) {
       toggleSidebar(false);
@@ -52,7 +48,6 @@
     input.addEventListener("change", function () {
       var anterior = input.parentElement.querySelector(".ev-js-aviso-arquivo");
       if (anterior) anterior.remove();
-
       if (input.files && input.files[0] && input.files[0].size > LIMITE_BYTES) {
         var p = document.createElement("p");
         p.className = "ev-field-erro ev-js-aviso-arquivo";
@@ -63,7 +58,7 @@
     });
   });
 
-  // 5. Evitar duplo envio ao clicar em Salvar/Entrar
+  // 5. Evitar duplo envio em formulários POST
   document.querySelectorAll('form[method="post"]').forEach(function (form) {
     form.addEventListener("submit", function () {
       var btn = form.querySelector('button[type="submit"]');
@@ -74,11 +69,106 @@
     });
   });
 
-  // 6. Largura proporcional das barras horizontais do painel
-  document.querySelectorAll("[data-percentual]").forEach(function (barra) {
-    var valor = parseFloat(String(barra.getAttribute("data-percentual") || "0").replace(",", "."));
-    if (!isNaN(valor)) {
-      barra.style.width = Math.max(0, Math.min(100, valor)) + "%";
+  // 6. Animação suave das barras horizontais e entrada dos cards
+  function animarVisualizacoes(escopo) {
+    var raiz = escopo || document;
+    var barras = raiz.querySelectorAll("[data-percentual]");
+
+    barras.forEach(function (barra) {
+      var valor = parseFloat(String(barra.getAttribute("data-percentual") || "0").replace(",", "."));
+      if (isNaN(valor)) return;
+      var largura = Math.max(0, Math.min(100, valor)) + "%";
+      if (reduzMovimento) {
+        barra.style.width = largura;
+      } else {
+        barra.style.width = "0%";
+        window.requestAnimationFrame(function () {
+          window.requestAnimationFrame(function () {
+            barra.style.width = largura;
+          });
+        });
+      }
+    });
+
+    if (!reduzMovimento) {
+      raiz.querySelectorAll(".ev-stat, .ev-card, .ev-table-wrap").forEach(function (el, idx) {
+        el.classList.remove("ev-anim-in");
+        el.style.animationDelay = Math.min(idx * 35, 180) + "ms";
+        void el.offsetWidth;
+        el.classList.add("ev-anim-in");
+      });
     }
+  }
+
+  animarVisualizacoes(document);
+
+  // 7. Filtros dinâmicos sem recarregar a página inteira (Progressive Enhancement)
+  function montarUrlFiltro(form) {
+    var base = form.getAttribute("action") || window.location.pathname;
+    var params = new URLSearchParams();
+    new FormData(form).forEach(function (valor, chave) {
+      var limpo = String(valor || "").trim();
+      if (limpo) params.set(chave, limpo);
+    });
+    var qs = params.toString();
+    return qs ? base + "?" + qs : base;
+  }
+
+  function atualizarAreaFiltrada(url) {
+    var alvo = document.querySelector("[data-ev-filtro-alvo]");
+    if (!alvo || !window.fetch || !window.DOMParser) {
+      window.location.href = url;
+      return;
+    }
+
+    alvo.classList.add("is-loading");
+    alvo.setAttribute("aria-busy", "true");
+
+    fetch(url, { headers: { "X-Requested-With": "fetch" } })
+      .then(function (resp) {
+        if (!resp.ok) throw new Error("Erro ao carregar filtro");
+        return resp.text();
+      })
+      .then(function (html) {
+        var doc = new window.DOMParser().parseFromString(html, "text/html");
+        var novoAlvo = doc.querySelector("[data-ev-filtro-alvo]");
+        if (!novoAlvo) {
+          window.location.href = url;
+          return;
+        }
+        alvo.innerHTML = novoAlvo.innerHTML;
+        alvo.classList.remove("is-loading");
+        alvo.removeAttribute("aria-busy");
+        if (window.history && window.history.replaceState) {
+          window.history.replaceState(null, "", url);
+        }
+        animarVisualizacoes(alvo);
+      })
+      .catch(function () {
+        window.location.href = url;
+      });
+  }
+
+  document.addEventListener("change", function (e) {
+    var select = e.target.closest("[data-ev-ajax-filtro] select");
+    if (!select) return;
+    var form = select.closest("form");
+    if (form) atualizarAreaFiltrada(montarUrlFiltro(form));
+  });
+
+  document.addEventListener("submit", function (e) {
+    var form = e.target.closest("[data-ev-ajax-filtro]");
+    if (!form) return;
+    e.preventDefault();
+    atualizarAreaFiltrada(montarUrlFiltro(form));
+  });
+
+  document.addEventListener("click", function (e) {
+    var linkLimpar = e.target.closest("[data-ev-filtro-limpar], [data-ev-filtro-alvo] .ev-paginacao a");
+    if (!linkLimpar) return;
+    var href = linkLimpar.getAttribute("href");
+    if (!href) return;
+    e.preventDefault();
+    atualizarAreaFiltrada(href);
   });
 })();
