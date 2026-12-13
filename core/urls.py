@@ -22,5 +22,6 @@ urlpatterns = [
     path("painel/coletas/<int:pk>/excluir/", views.coleta_excluir, name="coleta_excluir"),
     path("painel/coletas/tipo/", views.tipo_novo, name="tipo_novo"),
     path("painel/bolsista/", views.bolsista_novo, name="bolsista_novo"),
+    path("painel/bolsista/<int:pk>/alternar/", views.bolsista_alternar_ativo, name="bolsista_alternar_ativo"),
     path("painel/administrador/", views.administrador_novo, name="administrador_novo"),
 ]

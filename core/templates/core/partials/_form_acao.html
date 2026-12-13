@@ -1,139 +1,143 @@
-<header class="ev-painel-cabecalho">
-  <div>
-    <h1>{% if titulo == "Nova ação" %}Registrar ação{% else %}{{ titulo }}{% endif %}</h1>
-    <p class="ev-painel-data">{% now "d/m/Y" %}</p>
+<div class="ev-form-pagina">
+  <header class="ev-painel-cabecalho">
+    <div>
+      <h1>{% if titulo == "Nova ação" %}Registrar ação{% else %}{{ titulo }}{% endif %}</h1>
+      <p class="ev-painel-data">{% now "d/m/Y" %}</p>
+    </div>
+  </header>
+
+  <div class="ev-form-coluna">
+    {% if form.non_field_errors %}
+      <div class="ev-form-erros" role="alert">
+        {{ form.non_field_errors }}
+      </div>
+    {% endif %}
+
+    <form method="post" enctype="multipart/form-data">
+      {% csrf_token %}
+      {% if next %}<input type="hidden" name="next" value="{{ next }}">{% endif %}
+
+      <div class="ev-form-secao">
+        <span class="ev-form-secao-rotulo">O que foi feito</span>
+
+        {% if form.tipo %}
+          <div class="ev-field {% if form.tipo.errors %}ev-field--erro{% endif %}">
+            <label for="{{ form.tipo.id_for_label }}">
+              {{ form.tipo.label }}{% if form.tipo.field.required %} <span class="ev-req" aria-hidden="true">*</span>{% endif %}
+            </label>
+            {{ form.tipo }}
+            {% if form.tipo.help_text %}<p class="ev-help">{{ form.tipo.help_text|safe }}</p>{% endif %}
+            {% if form.tipo.errors %}<div class="ev-field-erro" role="alert">{{ form.tipo.errors }}</div>{% endif %}
+          </div>
+        {% endif %}
+
+        <div class="ev-field {% if form.titulo.errors %}ev-field--erro{% endif %}">
+          <label for="{{ form.titulo.id_for_label }}">
+            {{ form.titulo.label }}{% if form.titulo.field.required %} <span class="ev-req" aria-hidden="true">*</span>{% endif %}
+          </label>
+          {{ form.titulo }}
+          {% if form.titulo.help_text %}<p class="ev-help">{{ form.titulo.help_text|safe }}</p>{% endif %}
+          {% if form.titulo.errors %}<div class="ev-field-erro" role="alert">{{ form.titulo.errors }}</div>{% endif %}
+        </div>
+
+        <div class="ev-form-par">
+          <div class="ev-field {% if form.data_acao.errors %}ev-field--erro{% endif %}">
+            <label for="{{ form.data_acao.id_for_label }}">
+              {{ form.data_acao.label }}{% if form.data_acao.field.required %} <span class="ev-req" aria-hidden="true">*</span>{% endif %}
+            </label>
+            {{ form.data_acao }}
+            {% if form.data_acao.help_text %}<p class="ev-help">{{ form.data_acao.help_text|safe }}</p>{% endif %}
+            {% if form.data_acao.errors %}<div class="ev-field-erro" role="alert">{{ form.data_acao.errors }}</div>{% endif %}
+          </div>
+
+          <div class="ev-field {% if form.pessoas_atendidas.errors %}ev-field--erro{% endif %}">
+            <label for="{{ form.pessoas_atendidas.id_for_label }}">
+              {{ form.pessoas_atendidas.label }}{% if form.pessoas_atendidas.field.required %} <span class="ev-req" aria-hidden="true">*</span>{% endif %}
+            </label>
+            {{ form.pessoas_atendidas }}
+            {% if form.pessoas_atendidas.help_text %}<p class="ev-help">{{ form.pessoas_atendidas.help_text|safe }}</p>{% endif %}
+            {% if form.pessoas_atendidas.errors %}<div class="ev-field-erro" role="alert">{{ form.pessoas_atendidas.errors }}</div>{% endif %}
+          </div>
+        </div>
+
+        <div class="ev-field {% if form.local.errors %}ev-field--erro{% endif %}">
+          <label for="{{ form.local.id_for_label }}">
+            {{ form.local.label }}{% if form.local.field.required %} <span class="ev-req" aria-hidden="true">*</span>{% endif %}
+          </label>
+          {{ form.local }}
+          {% if form.local.help_text %}<p class="ev-help">{{ form.local.help_text|safe }}</p>{% endif %}
+          {% if form.local.errors %}<div class="ev-field-erro" role="alert">{{ form.local.errors }}</div>{% endif %}
+        </div>
+      </div>
+
+      <div class="ev-form-secao">
+        <span class="ev-form-secao-rotulo">Registro</span>
+
+        <div class="ev-field {% if form.texto.errors %}ev-field--erro{% endif %}">
+          <label for="{{ form.texto.id_for_label }}">
+            {{ form.texto.label }}{% if form.texto.field.required %} <span class="ev-req" aria-hidden="true">*</span>{% endif %}
+          </label>
+          {{ form.texto }}
+          {% if form.texto.help_text %}<p class="ev-help">{{ form.texto.help_text|safe }}</p>{% endif %}
+          {% if form.texto.errors %}<div class="ev-field-erro" role="alert">{{ form.texto.errors }}</div>{% endif %}
+        </div>
+
+        <div class="ev-form-par">
+          <div class="ev-field {% if form.imagem.errors %}ev-field--erro{% endif %}">
+            <label for="{{ form.imagem.id_for_label }}">{{ form.imagem.label }}</label>
+            {{ form.imagem }}
+            {% if form.imagem.help_text %}<p class="ev-help">{{ form.imagem.help_text|safe }}</p>{% endif %}
+            {% if form.imagem.errors %}<div class="ev-field-erro" role="alert">{{ form.imagem.errors }}</div>{% endif %}
+          </div>
+
+          <div class="ev-field {% if form.video_url.errors %}ev-field--erro{% endif %}">
+            <label for="{{ form.video_url.id_for_label }}">{{ form.video_url.label }}</label>
+            {{ form.video_url }}
+            {% if form.video_url.help_text %}<p class="ev-help">{{ form.video_url.help_text|safe }}</p>{% endif %}
+            {% if form.video_url.errors %}<div class="ev-field-erro" role="alert">{{ form.video_url.errors }}</div>{% endif %}
+          </div>
+        </div>
+
+        {% if fotos %}
+          <div class="ev-form-secao">
+            <span class="ev-form-secao-rotulo">Fotos da galeria (até 5 imagens)</span>
+            <p class="ev-help" style="margin-bottom:1rem;">Adicione até 5 fotos para a galeria desta ação (máximo 10 MB por imagem).</p>
+            {{ fotos.management_form }}
+            {% if fotos.non_form_errors %}
+              <div class="ev-form-erros" role="alert">{{ fotos.non_form_errors }}</div>
+            {% endif %}
+            {% for f in fotos %}
+              <fieldset class="ev-galeria-item">
+                <legend>Foto {{ forloop.counter }}</legend>
+                {% for hidden in f.hidden_fields %}{{ hidden }}{% endfor %}
+                <div class="ev-form-par">
+                  <div class="ev-field {% if f.imagem.errors %}ev-field--erro{% endif %}">
+                    <label for="{{ f.imagem.id_for_label }}">{{ f.imagem.label }}</label>
+                    {{ f.imagem }}
+                    {% if f.imagem.errors %}<div class="ev-field-erro" role="alert">{{ f.imagem.errors }}</div>{% endif %}
+                  </div>
+                  <div class="ev-field {% if f.legenda.errors %}ev-field--erro{% endif %}">
+                    <label for="{{ f.legenda.id_for_label }}">{{ f.legenda.label }}</label>
+                    {{ f.legenda }}
+                    {% if f.legenda.errors %}<div class="ev-field-erro" role="alert">{{ f.legenda.errors }}</div>{% endif %}
+                  </div>
+                </div>
+                {% if f.DELETE %}
+                  <div class="ev-field-check">
+                    {{ f.DELETE }}
+                    <label for="{{ f.DELETE.id_for_label }}">Remover esta foto</label>
+                  </div>
+                {% endif %}
+              </fieldset>
+            {% endfor %}
+          </div>
+        {% endif %}
+      </div>
+
+      <div class="ev-form-acoes">
+        <a class="ev-btn-cancelar" href="{% if user.is_staff %}{% url 'core:painel' %}{% else %}{% url 'core:novidades' %}{% endif %}">Cancelar</a>
+        <button class="ev-btn ev-btn--primario" type="submit">{{ botao|default:"Salvar" }}</button>
+      </div>
+    </form>
   </div>
-</header>
-
-<div class="ev-form-coluna">
-  {% if form.non_field_errors %}
-    <div class="ev-form-erros" role="alert">
-      {{ form.non_field_errors }}
-    </div>
-  {% endif %}
-
-  <form method="post" enctype="multipart/form-data">
-    {% csrf_token %}
-    {% if next %}<input type="hidden" name="next" value="{{ next }}">{% endif %}
-
-    <div class="ev-form-secao">
-      <span class="ev-form-secao-rotulo">O que foi feito</span>
-
-      {% if form.tipo %}
-        <div class="ev-field {% if form.tipo.errors %}ev-field--erro{% endif %}">
-          <label for="{{ form.tipo.id_for_label }}">{{ form.tipo.label }}</label>
-          {{ form.tipo }}
-          {% if form.tipo.help_text %}<p class="ev-help">{{ form.tipo.help_text|safe }}</p>{% endif %}
-          {% if form.tipo.errors %}<div class="ev-field-erro" role="alert">{{ form.tipo.errors }}</div>{% endif %}
-        </div>
-      {% endif %}
-
-      <div class="ev-field {% if form.titulo.errors %}ev-field--erro{% endif %}">
-        <label for="{{ form.titulo.id_for_label }}">
-          {{ form.titulo.label }}{% if form.titulo.field.required %} <span class="ev-req" aria-hidden="true">*</span>{% endif %}
-        </label>
-        {{ form.titulo }}
-        {% if form.titulo.help_text %}<p class="ev-help">{{ form.titulo.help_text|safe }}</p>{% endif %}
-        {% if form.titulo.errors %}<div class="ev-field-erro" role="alert">{{ form.titulo.errors }}</div>{% endif %}
-      </div>
-
-      <div class="ev-form-par">
-        <div class="ev-field {% if form.data_acao.errors %}ev-field--erro{% endif %}">
-          <label for="{{ form.data_acao.id_for_label }}">
-            {{ form.data_acao.label }}{% if form.data_acao.field.required %} <span class="ev-req" aria-hidden="true">*</span>{% endif %}
-          </label>
-          {{ form.data_acao }}
-          {% if form.data_acao.help_text %}<p class="ev-help">{{ form.data_acao.help_text|safe }}</p>{% endif %}
-          {% if form.data_acao.errors %}<div class="ev-field-erro" role="alert">{{ form.data_acao.errors }}</div>{% endif %}
-        </div>
-
-        <div class="ev-field {% if form.pessoas_atendidas.errors %}ev-field--erro{% endif %}">
-          <label for="{{ form.pessoas_atendidas.id_for_label }}">
-            {{ form.pessoas_atendidas.label }}{% if form.pessoas_atendidas.field.required %} <span class="ev-req" aria-hidden="true">*</span>{% endif %}
-          </label>
-          {{ form.pessoas_atendidas }}
-          {% if form.pessoas_atendidas.help_text %}<p class="ev-help">{{ form.pessoas_atendidas.help_text|safe }}</p>{% endif %}
-          {% if form.pessoas_atendidas.errors %}<div class="ev-field-erro" role="alert">{{ form.pessoas_atendidas.errors }}</div>{% endif %}
-        </div>
-      </div>
-
-      <div class="ev-field {% if form.local.errors %}ev-field--erro{% endif %}">
-        <label for="{{ form.local.id_for_label }}">
-          {{ form.local.label }}{% if form.local.field.required %} <span class="ev-req" aria-hidden="true">*</span>{% endif %}
-        </label>
-        {{ form.local }}
-        {% if form.local.help_text %}<p class="ev-help">{{ form.local.help_text|safe }}</p>{% endif %}
-        {% if form.local.errors %}<div class="ev-field-erro" role="alert">{{ form.local.errors }}</div>{% endif %}
-      </div>
-    </div>
-
-    <div class="ev-form-secao">
-      <span class="ev-form-secao-rotulo">Registro</span>
-
-      <div class="ev-field {% if form.texto.errors %}ev-field--erro{% endif %}">
-        <label for="{{ form.texto.id_for_label }}">
-          {{ form.texto.label }}{% if form.texto.field.required %} <span class="ev-req" aria-hidden="true">*</span>{% endif %}
-        </label>
-        {{ form.texto }}
-        {% if form.texto.help_text %}<p class="ev-help">{{ form.texto.help_text|safe }}</p>{% endif %}
-        {% if form.texto.errors %}<div class="ev-field-erro" role="alert">{{ form.texto.errors }}</div>{% endif %}
-      </div>
-
-      <div class="ev-form-par">
-        <div class="ev-field {% if form.imagem.errors %}ev-field--erro{% endif %}">
-          <label for="{{ form.imagem.id_for_label }}">{{ form.imagem.label }}</label>
-          {{ form.imagem }}
-          {% if form.imagem.help_text %}<p class="ev-help">{{ form.imagem.help_text|safe }}</p>{% endif %}
-          {% if form.imagem.errors %}<div class="ev-field-erro" role="alert">{{ form.imagem.errors }}</div>{% endif %}
-        </div>
-
-        <div class="ev-field {% if form.video_url.errors %}ev-field--erro{% endif %}">
-          <label for="{{ form.video_url.id_for_label }}">{{ form.video_url.label }}</label>
-          {{ form.video_url }}
-          {% if form.video_url.help_text %}<p class="ev-help">{{ form.video_url.help_text|safe }}</p>{% endif %}
-          {% if form.video_url.errors %}<div class="ev-field-erro" role="alert">{{ form.video_url.errors }}</div>{% endif %}
-        </div>
-      </div>
-
-      {% if fotos %}
-        <div class="ev-form-secao">
-          <span class="ev-form-secao-rotulo">Fotos da galeria</span>
-          <p class="ev-help" style="margin-bottom:1rem;">Adicione quantas fotos quiser. Para mais de três, salve e edite a ação novamente.</p>
-          {{ fotos.management_form }}
-          {% if fotos.non_form_errors %}
-            <div class="ev-form-erros" role="alert">{{ fotos.non_form_errors }}</div>
-          {% endif %}
-          {% for f in fotos %}
-            <fieldset class="ev-galeria-item">
-              <legend>Foto {{ forloop.counter }}</legend>
-              {% for hidden in f.hidden_fields %}{{ hidden }}{% endfor %}
-              <div class="ev-form-par">
-                <div class="ev-field {% if f.imagem.errors %}ev-field--erro{% endif %}">
-                  <label for="{{ f.imagem.id_for_label }}">{{ f.imagem.label }}</label>
-                  {{ f.imagem }}
-                  {% if f.imagem.errors %}<div class="ev-field-erro" role="alert">{{ f.imagem.errors }}</div>{% endif %}
-                </div>
-                <div class="ev-field {% if f.legenda.errors %}ev-field--erro{% endif %}">
-                  <label for="{{ f.legenda.id_for_label }}">{{ f.legenda.label }}</label>
-                  {{ f.legenda }}
-                  {% if f.legenda.errors %}<div class="ev-field-erro" role="alert">{{ f.legenda.errors }}</div>{% endif %}
-                </div>
-              </div>
-              {% if f.DELETE %}
-                <div class="ev-field-check">
-                  {{ f.DELETE }}
-                  <label for="{{ f.DELETE.id_for_label }}">Remover esta foto</label>
-                </div>
-              {% endif %}
-            </fieldset>
-          {% endfor %}
-        </div>
-      {% endif %}
-    </div>
-
-    <div class="ev-form-acoes">
-      <a class="ev-btn-cancelar" href="{% if user.is_staff %}{% url 'core:painel' %}{% else %}{% url 'core:novidades' %}{% endif %}">Cancelar</a>
-      <button class="ev-btn ev-btn--primario" type="submit">{{ botao|default:"Salvar" }}</button>
-    </div>
-  </form>
 </div>

@@ -245,5 +245,44 @@
       {% endif %}
     </aside>
   </div>
+
+  <section class="ev-card ev-painel-sec-gap" aria-labelledby="titulo-equipe-ativa">
+    <div class="ev-painel-bloco-titulo">
+      <h2 id="titulo-equipe-ativa">Bolsistas ativos ({{ bolsistas_ativos|length }})</h2>
+      <a class="ev-link-acao" href="{% url 'core:bolsista_novo' %}">Gerenciar bolsistas →</a>
+    </div>
+    {% if bolsistas_ativos %}
+      <div class="ev-table-wrap" style="border:0;">
+        <table class="ev-table ev-table--responsiva">
+          <thead>
+            <tr>
+              <th>Nome</th>
+              <th>E-mail de acesso</th>
+              <th>Ações</th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for b in bolsistas_ativos %}
+              <tr>
+                <td data-col="titulo">{{ b.first_name|default:b.username }}</td>
+                <td data-col="local">{{ b.email|default:b.username }}</td>
+                <td data-col="acoes">
+                  <form method="post" action="{% url 'core:bolsista_alternar_ativo' b.pk %}">
+                    {% csrf_token %}
+                    <button type="submit" class="ev-btn-inline ev-btn-inline--perigo">Desativar</button>
+                  </form>
+                </td>
+              </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    {% else %}
+      <p class="ev-empty" style="padding: 0.75rem 0; text-align: left;">
+        Nenhum bolsista ativo cadastrado no momento.
+        <a href="{% url 'core:bolsista_novo' %}">Cadastrar bolsista</a>
+      </p>
+    {% endif %}
+  </section>
 </div>
 {% endblock %}

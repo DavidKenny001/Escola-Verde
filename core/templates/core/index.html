@@ -2,16 +2,19 @@
 {% load static %}
 {% block content %}
 <section class="ev-hero" id="inicio">
-  <div class="ev-hero-texto">
-    <h1>Educação ambiental na prática, do canteiro à sala de aula</h1>
-    <p>O Programa Escola Verde integra ensino, pesquisa e extensão no IFSertão-PE Campus Petrolina, com horta orgânica, compostagem, coleta seletiva e descarte correto de pilhas e baterias.</p>
-    <p class="ev-botoes">
-      <a class="ev-btn ev-btn--destaque" href="#acoes">Conheça as ações</a>
-      <a class="ev-btn ev-btn--claro" href="{% url 'core:indicadores' %}">Ver indicadores públicos</a>
-    </p>
-  </div>
-  <div class="ev-hero-logo">
-    <img src="{% static 'core/img/logo-escola-verde.png' %}" alt="Logo do Programa Escola Verde: casa com símbolo de reciclagem sobre uma folha" width="440" height="360">
+  <div class="ev-hero-inner">
+    <div class="ev-hero-texto">
+      <h1>Educação ambiental na prática, do canteiro à sala de aula</h1>
+      <p>O Programa Escola Verde integra ensino, pesquisa e extensão no IFSertão-PE Campus Petrolina, com horta orgânica, compostagem, coleta seletiva e descarte correto de pilhas e baterias.</p>
+      <p class="ev-botoes">
+        <a class="ev-btn ev-btn--destaque" href="#acoes">Conheça as ações</a>
+        <a class="ev-btn ev-btn--claro" href="{% url 'core:indicadores' %}">Ver indicadores públicos</a>
+      </p>
+    </div>
+    <div class="ev-hero-logos">
+      <img class="ev-logo-nacional" src="{% static 'core/img/logo-escola-verde.png' %}" alt="Logo do Programa Escola Verde nacional" width="440" height="360">
+      <img class="ev-logo-campus" src="{% static 'core/img/logo-pev.png' %}" alt="Selo Educação Ambiental PEV — IFSertão-PE Campus Petrolina" width="360" height="360">
+    </div>
   </div>
 </section>
 

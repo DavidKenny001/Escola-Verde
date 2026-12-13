@@ -2,16 +2,27 @@ from decimal import Decimal
 from functools import wraps
 
 from django.contrib import messages
+from django.contrib.auth import get_user_model, views as auth_views
 from django.contrib.auth.decorators import login_required
 from django.core.exceptions import PermissionDenied
 from django.core.paginator import Paginator
 from django.db.models import Count, Sum
 from django.shortcuts import get_object_or_404, redirect, render
-from django.contrib.auth import views as auth_views
 from django.urls import reverse
+from django.views.decorators.http import require_POST
 
-from .forms import AdministradorForm, BolsistaForm, ColetaForm, FotoFormSet, LoginForm, PublicacaoForm, TipoMaterialForm
+from .forms import (
+    AdministradorForm,
+    BolsistaForm,
+    ColetaForm,
+    FotoFormSet,
+    LoginForm,
+    PublicacaoForm,
+    TipoMaterialForm,
+)
 from .models import Coleta, Publicacao, TipoMaterial
+
+User = get_user_model()
 
 MESES_PT = [
     (1, "Janeiro"),
@@ -29,24 +40,41 @@ MESES_PT = [
 ]
 
 
+class EquipeLoginView(auth_views.LoginView):
+    template_name = "core/formulario.html"
+    redirect_authenticated_user = True
+    authentication_form = LoginForm
+    extra_context = {"titulo": "Entrar", "botao": "Entrar"}
+
+    def get_success_url(self):
+        next_url = self.get_redirect_url()
+        if next_url:
+            return next_url
+        if self.request.user.is_staff:
+            return reverse("core:painel")
+        if self.request.user.has_perm("core.add_publicacao"):
+            return reverse("core:publicacao_nova")
+        return reverse("core:index")
+
+
 def somente_admin(view):
-    """Exige login e papel de administrador (is_staff)."""
+    """Exige login ativo e papel de administrador (is_staff)."""
     @login_required
     @wraps(view)
     def _view(request, *args, **kwargs):
-        if not request.user.is_staff:
+        if not (request.user.is_active and request.user.is_staff):
             raise PermissionDenied
         return view(request, *args, **kwargs)
     return _view
 
 
 def pode_adicionar_acao(view):
-    """Administradores e bolsistas (permissão de adicionar ações)."""
+    """Administradores e bolsistas ativos (permissão de adicionar ações)."""
     @login_required
     @wraps(view)
     def _view(request, *args, **kwargs):
         u = request.user
-        if not (u.is_staff or u.has_perm("core.add_publicacao")):
+        if not u.is_active or not (u.is_staff or u.has_perm("core.add_publicacao")):
             raise PermissionDenied
         return view(request, *args, **kwargs)
     return _view
@@ -220,6 +248,7 @@ def painel(request):
     dados_acoes = _resumo_acoes()
     page_acoes = _paginar(request, Publicacao.objects.select_related("autor"), por_pagina=8)
     coletas_recentes = dados_coletas["coletas_qs"][:6]
+    bolsistas_ativos = User.objects.filter(groups__name="Bolsistas", is_active=True).order_by("first_name", "email")
 
     return render(request, "core/painel.html", {
         **dados_coletas,
@@ -227,6 +256,7 @@ def painel(request):
         "coletas_recentes": coletas_recentes,
         "publicacoes": page_acoes,
         "page_obj": page_acoes,
+        "bolsistas_ativos": bolsistas_ativos,
     })
 
 
@@ -257,7 +287,7 @@ def publicacao_excluir(request, pk):
 
 @login_required
 def administrador_novo(request):
-    if not request.user.is_superuser:
+    if not (request.user.is_active and request.user.is_superuser):
         raise PermissionDenied
     form = AdministradorForm(request.POST or None)
     if form.is_valid():
@@ -327,28 +357,38 @@ def publicacao_editar(request, pk):
 
 @somente_admin
 def bolsista_novo(request):
+    mostrar_inativos = request.GET.get("inativos") == "1"
+    bolsistas_base = User.objects.filter(groups__name="Bolsistas", is_staff=False)
+    total_ativos = bolsistas_base.filter(is_active=True).count()
+    total_inativos = bolsistas_base.filter(is_active=False).count()
+
+    bolsistas = bolsistas_base if mostrar_inativos else bolsistas_base.filter(is_active=True)
+    bolsistas = bolsistas.order_by("-is_active", "first_name", "email")
+
     form = BolsistaForm(request.POST or None)
     if form.is_valid():
         u = form.save()
         messages.success(request, f"Conta do bolsista criada. Usuário de acesso: {u.username}. Repasse a senha a ele.")
-        return redirect("core:painel")
-    return _formulario(
-        request, form, "Novo bolsista", "Criar conta do bolsista",
-        aviso="O bolsista poderá apenas cadastrar novas ações. O e-mail será o usuário de acesso.",
-    )
-    
-class EquipeLoginView(auth_views.LoginView):
-    template_name = "core/formulario.html"
-    redirect_authenticated_user = True
-    authentication_form = LoginForm
-    extra_context = {"titulo": "Entrar", "botao": "Entrar"}
+        return redirect("core:bolsista_novo")
 
-    def get_success_url(self):
-        next_url = self.get_redirect_url()
-        if next_url:
-            return next_url
-        if self.request.user.is_staff:
-            return reverse("core:painel")
-        if self.request.user.has_perm("core.add_publicacao"):
-            return reverse("core:publicacao_nova")
-        return reverse("core:index")
+    return render(request, "core/bolsistas.html", {
+        "form": form,
+        "bolsistas": bolsistas,
+        "mostrar_inativos": mostrar_inativos,
+        "total_ativos": total_ativos,
+        "total_inativos": total_inativos,
+    })
+
+
+@somente_admin
+@require_POST
+def bolsista_alternar_ativo(request, pk):
+    bolsista = get_object_or_404(User, pk=pk, groups__name="Bolsistas", is_staff=False)
+    bolsista.is_active = not bolsista.is_active
+    bolsista.save(update_fields=["is_active"])
+    estado = "reativado" if bolsista.is_active else "desativado"
+    messages.success(request, f"Bolsista “{bolsista.first_name or bolsista.username}” {estado}. O histórico foi preservado.")
+    destino = reverse("core:bolsista_novo")
+    if request.POST.get("inativos") == "1":
+        destino += "?inativos=1"
+    return redirect(destino)

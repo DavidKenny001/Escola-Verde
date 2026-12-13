@@ -17,9 +17,16 @@
     </div>
   {% endif %}
   {% if p.video_embed %}
-    <iframe class="ev-midia ev-video" src="{{ p.video_embed }}" title="Vídeo: {{ p.titulo }}" allowfullscreen></iframe>
+    <iframe
+      class="ev-midia ev-video"
+      src="{{ p.video_embed }}"
+      title="Vídeo: {{ p.titulo }}"
+      allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share"
+      referrerpolicy="strict-origin-when-cross-origin"
+      allowfullscreen>
+    </iframe>
   {% elif p.video_url %}
-    <p><a href="{{ p.video_url }}" rel="noopener noreferrer">Assistir ao vídeo</a></p>
+    <p><a href="{{ p.video_url }}" target="_blank" rel="noopener noreferrer">Assistir ao vídeo no YouTube</a></p>
   {% endif %}
   <p><a class="ev-link-acao" href="{% url 'core:novidades' %}">← Voltar às ações realizadas</a></p>
 </article>

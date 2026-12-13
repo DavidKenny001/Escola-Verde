@@ -1,0 +1,92 @@
+{% extends "core/base.html" %}
+{% block title %}Bolsistas | Escola Verde{% endblock %}
+{% block content %}
+<header class="ev-painel-cabecalho">
+  <div>
+    <h1>Equipe de bolsistas</h1>
+    <p class="ev-painel-data">{{ total_ativos }} ativo(s){% if total_inativos %} · {{ total_inativos }} desativado(s){% endif %}</p>
+  </div>
+  <div class="ev-botoes ev-botoes--topo">
+    {% if mostrar_inativos %}
+      <a class="ev-btn ev-btn--secundario" href="{% url 'core:bolsista_novo' %}">Ocultar desativados</a>
+    {% elif total_inativos > 0 %}
+      <a class="ev-btn ev-btn--secundario" href="{% url 'core:bolsista_novo' %}?inativos=1">Ver desativados ({{ total_inativos }})</a>
+    {% endif %}
+    <a class="ev-btn-cancelar" href="{% url 'core:painel' %}">Voltar ao painel</a>
+  </div>
+</header>
+
+<div class="ev-bolsistas-grid">
+  <section class="ev-card" aria-labelledby="titulo-novo-bolsista">
+    <h2 id="titulo-novo-bolsista" style="font-size:1.25rem;">Novo bolsista</h2>
+    <p class="ev-help" style="margin: 0 0 1rem;">O bolsista poderá cadastrar novas ações. O e-mail será o usuário de acesso.</p>
+
+    {% if form.non_field_errors %}
+      <div class="ev-form-erros" role="alert">{{ form.non_field_errors }}</div>
+    {% endif %}
+
+    <form method="post">
+      {% csrf_token %}
+      {% for field in form %}
+        <div class="ev-field {% if field.errors %}ev-field--erro{% endif %}">
+          <label for="{{ field.id_for_label }}">
+            {{ field.label }}{% if field.field.required %} <span class="ev-req" aria-hidden="true">*</span>{% endif %}
+          </label>
+          {{ field }}
+          {% if field.help_text %}<p class="ev-help">{{ field.help_text|safe }}</p>{% endif %}
+          {% if field.errors %}<div class="ev-field-erro" role="alert">{{ field.errors }}</div>{% endif %}
+        </div>
+      {% endfor %}
+      <button class="ev-btn ev-btn--primario ev-btn--bloco" type="submit">Criar conta do bolsista</button>
+    </form>
+  </section>
+
+  <section aria-labelledby="titulo-lista-bolsistas">
+    <div class="ev-painel-bloco-titulo">
+      <h2 id="titulo-lista-bolsistas">{% if mostrar_inativos %}Bolsistas (ativos e desativados){% else %}Bolsistas ativos{% endif %}</h2>
+    </div>
+    <div class="ev-table-wrap">
+      <table class="ev-table ev-table--responsiva">
+        <thead>
+          <tr>
+            <th>Nome</th>
+            <th>E-mail de acesso</th>
+            <th>Status</th>
+            <th>Ações</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for b in bolsistas %}
+            <tr>
+              <td data-col="titulo">{{ b.first_name|default:b.username }}</td>
+              <td data-col="local">{{ b.email|default:b.username }}</td>
+              <td data-col="tipo">
+                {% if b.is_active %}
+                  <span class="ev-badge">Ativo</span>
+                {% else %}
+                  <span class="ev-badge ev-badge--ambar">Desativado</span>
+                {% endif %}
+              </td>
+              <td data-col="acoes">
+                <form method="post" action="{% url 'core:bolsista_alternar_ativo' b.pk %}">
+                  {% csrf_token %}
+                  {% if mostrar_inativos %}<input type="hidden" name="inativos" value="1">{% endif %}
+                  {% if b.is_active %}
+                    <button type="submit" class="ev-btn-inline ev-btn-inline--perigo">Desativar</button>
+                  {% else %}
+                    <button type="submit" class="ev-btn-inline">Reativar</button>
+                  {% endif %}
+                </form>
+              </td>
+            </tr>
+          {% empty %}
+            <tr>
+              <td colspan="4" class="ev-empty">Nenhum bolsista ativo no momento.</td>
+            </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </section>
+</div>
+{% endblock %}

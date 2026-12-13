@@ -53,7 +53,15 @@ class FotoForm(forms.ModelForm):
         return img
 
 
-FotoFormSet = forms.inlineformset_factory(Publicacao, FotoPublicacao, form=FotoForm, extra=3, can_delete=True)
+FotoFormSet = forms.inlineformset_factory(
+    Publicacao,
+    FotoPublicacao,
+    form=FotoForm,
+    extra=5,
+    max_num=5,
+    validate_max=True,
+    can_delete=True,
+)
 
 
 class TipoMaterialForm(forms.ModelForm):
@@ -105,6 +113,11 @@ class BolsistaForm(UserCreationForm):
 
 
 class LoginForm(AuthenticationForm):
+    error_messages = {
+        **AuthenticationForm.error_messages,
+        "inactive": "Esta conta está desativada. Procure a coordenação do programa.",
+    }
+
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
         self.fields["username"].label = "Usuário ou e-mail"

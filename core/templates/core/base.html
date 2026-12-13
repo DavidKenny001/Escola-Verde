@@ -5,6 +5,9 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>{% block title %}Programa Escola Verde | IFSertão-PE Campus Petrolina{% endblock %}</title>
   <meta name="description" content="Conheça o Programa Escola Verde: educação ambiental, horta orgânica, coleta seletiva e descarte de pilhas no IFSertão-PE Campus Petrolina.">
+  <link rel="icon" type="image/png" href="{% static 'core/img/logo-pev.png' %}">
+  <link rel="shortcut icon" type="image/png" href="{% static 'core/img/logo-pev.png' %}">
+  <link rel="apple-touch-icon" href="{% static 'core/img/logo-pev.png' %}">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,600;9..144,700&family=Source+Sans+3:wght@400;600;700&display=swap" rel="stylesheet">
@@ -18,7 +21,10 @@
 
   {% elif user.is_authenticated and "/painel/" in request.path %}
     <header class="ev-topo">
-      <a class="ev-marca" href="{% if user.is_staff %}{% url 'core:painel' %}{% else %}{% url 'core:index' %}{% endif %}">Escola Verde</a>
+      <a class="ev-marca" href="{% if user.is_staff %}{% url 'core:painel' %}{% else %}{% url 'core:index' %}{% endif %}">
+        <img class="ev-marca-logo" src="{% static 'core/img/logo-pev.png' %}" alt="" width="36" height="36">
+        <span>Escola Verde</span>
+      </a>
       <button type="button" class="ev-menu-toggle" data-ev-nav-toggle aria-expanded="false" aria-controls="ev-nav-principal">Menu</button>
       <nav class="ev-nav" id="ev-nav-principal" aria-label="Administração">
         {% if user.is_staff %}
@@ -46,7 +52,10 @@
 
   {% else %}
     <header class="ev-topo">
-      <a class="ev-marca" href="{% url 'core:index' %}">Escola Verde</a>
+      <a class="ev-marca" href="{% url 'core:index' %}">
+        <img class="ev-marca-logo" src="{% static 'core/img/logo-pev.png' %}" alt="" width="36" height="36">
+        <span>Escola Verde</span>
+      </a>
       <button type="button" class="ev-menu-toggle" data-ev-nav-toggle aria-expanded="false" aria-controls="ev-nav-principal">Menu</button>
       <nav class="ev-nav" id="ev-nav-principal" aria-label="Principal">
         <a href="{% url 'core:index' %}#sobre">Sobre</a>

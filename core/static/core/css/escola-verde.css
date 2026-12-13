@@ -17,7 +17,6 @@
   --ambar-suave: #f5eddc;
   --radius: 6px;
   --radius-lg: 8px;
-  --sidebar-w: 15.5rem;
 }
 
 *,
@@ -180,6 +179,22 @@ img {
 }
 
 .ev-link-acao--perigo {
+  color: var(--ambar-texto);
+}
+
+.ev-btn-inline {
+  background: none;
+  border: 0;
+  padding: 0.2rem 0.1rem;
+  min-height: 36px;
+  font: 600 0.95rem/1.2 "Source Sans 3", system-ui, sans-serif;
+  color: var(--verde-escuro);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  cursor: pointer;
+}
+
+.ev-btn-inline--perigo {
   color: var(--ambar-texto);
 }
 
@@ -546,7 +561,7 @@ img {
 }
 
 /* ==========================================================================
-   Área Pública
+   Área Pública e Menu Superior
    ========================================================================== */
 .ev-topo {
   position: sticky;
@@ -574,11 +589,22 @@ img {
 }
 
 .ev-marca {
-  font: 700 1.35rem/1.1 "Fraunces", Georgia, serif;
+  font: 700 1.3rem/1.1 "Fraunces", Georgia, serif;
   letter-spacing: -0.01em;
   display: inline-flex;
   align-items: center;
+  gap: 0.6rem;
   min-height: 44px;
+}
+
+.ev-marca-logo {
+  width: 36px;
+  height: 36px;
+  border-radius: 50%;
+  object-fit: cover;
+  background: var(--papel);
+  border: 1px solid rgba(255, 255, 255, 0.3);
+  flex-shrink: 0;
 }
 
 .ev-nav {
@@ -600,6 +626,13 @@ img {
   text-decoration: underline;
   text-underline-offset: 4px;
   color: #fff;
+}
+
+.ev-nav a.is-active {
+  text-decoration: underline;
+  text-underline-offset: 6px;
+  text-decoration-thickness: 2px;
+  text-decoration-color: var(--ambar);
 }
 
 .ev-nav-acesso {
@@ -643,20 +676,25 @@ img {
 }
 
 .ev-hero {
-  display: grid;
-  grid-template-columns: 1.25fr 0.95fr;
-  gap: 2.5rem;
-  align-items: center;
-  padding: clamp(2.25rem, 6vw, 4.5rem) clamp(1rem, 5vw, 3rem);
+  padding: clamp(2.25rem, 5vw, 4rem) clamp(1rem, 5vw, 3rem);
   background: var(--verde-escuro);
   color: #fff;
 }
 
+.ev-hero-inner {
+  max-width: 68rem;
+  margin: 0 auto;
+  display: grid;
+  grid-template-columns: 1.15fr 0.85fr;
+  gap: clamp(1.5rem, 4vw, 3rem);
+  align-items: center;
+}
+
 .ev-hero h1 {
   color: #fff;
-  font-size: clamp(2.1rem, 4.6vw, 3.35rem);
+  font-size: clamp(2rem, 4.2vw, 3.15rem);
   font-weight: 700;
-  max-width: 17ch;
+  max-width: 18ch;
   margin-bottom: 0.45em;
 }
 
@@ -666,17 +704,37 @@ img {
   font-size: 1.12rem;
 }
 
-.ev-hero-logo {
+.ev-hero-logos {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: clamp(1rem, 2.2vw, 1.65rem);
+  width: 100%;
+  max-width: 28rem;
+  justify-self: end;
   background: var(--papel);
   border-radius: var(--radius-lg);
-  padding: 1.15rem;
+  padding: 1.15rem 1.35rem;
   border: 1px solid var(--linha);
 }
 
-.ev-hero-logo img {
+.ev-hero-logos img {
   display: block;
-  width: 100%;
+  width: auto;
   height: auto;
+  max-width: 47%;
+  object-fit: contain;
+  flex-shrink: 0;
+}
+
+.ev-hero-logos img.ev-logo-nacional {
+  max-height: clamp(6.75rem, 11vw, 9.75rem);
+  mix-blend-mode: multiply;
+}
+
+.ev-hero-logos img.ev-logo-campus {
+  max-height: clamp(6rem, 9.8vw, 8.5rem);
+  border-radius: 50%;
 }
 
 .ev-botoes {
@@ -695,13 +753,13 @@ img {
 }
 
 .ev-secao {
-  max-width: 62rem;
+  max-width: 68rem;
   margin: 0 auto;
   padding: 3.25rem clamp(1rem, 5vw, 3rem);
 }
 
 .ev-secao--estreita {
-  max-width: 44rem;
+  max-width: 46rem;
 }
 
 .ev-secao h2 {
@@ -855,7 +913,7 @@ img {
 
 .ev-galeria {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(12rem, 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(11.5rem, 1fr));
   gap: 1rem;
   margin: 1.5rem 0;
 }
@@ -866,7 +924,8 @@ img {
 
 .ev-galeria img {
   width: 100%;
-  height: auto;
+  aspect-ratio: 4 / 3;
+  object-fit: cover;
   border-radius: var(--radius);
   border: 1px solid var(--linha);
 }
@@ -913,15 +972,38 @@ img {
     padding-top: 0.25rem;
   }
 
-  .ev-hero,
+  .ev-hero-inner,
   .ev-acao,
   .ev-duas-colunas,
   .ev-item {
     grid-template-columns: 1fr;
   }
 
-  .ev-hero-logo {
-    max-width: 22rem;
+  .ev-hero-logos {
+    justify-self: start;
+    max-width: 100%;
+  }
+}
+
+@media (max-width: 520px) {
+  .ev-hero-logos {
+    flex-direction: column;
+    gap: 1.1rem;
+    width: fit-content;
+    margin-inline: auto;
+    padding: 1.15rem 1.75rem;
+  }
+
+  .ev-hero-logos img {
+    max-width: 100%;
+  }
+
+  .ev-hero-logos img.ev-logo-nacional {
+    max-height: 8.5rem;
+  }
+
+  .ev-hero-logos img.ev-logo-campus {
+    max-height: 7.5rem;
   }
 }
 
@@ -936,12 +1018,19 @@ img {
 }
 
 .ev-login-lateral {
+  position: relative;
   background: var(--verde-escuro);
   color: #fff;
   padding: clamp(2rem, 5vw, 3.5rem);
   display: flex;
-  flex-direction: column;
-  justify-content: space-between;
+  align-items: center;
+  justify-content: center;
+}
+
+.ev-login-lateral > div {
+  width: 100%;
+  max-width: 28rem;
+  min-height: 23rem;
 }
 
 .ev-login-marca {
@@ -949,23 +1038,27 @@ img {
   font-size: clamp(1.9rem, 3vw, 2.5rem);
   font-weight: 700;
   color: #fff;
-  margin: 0 0 1rem;
+  margin: 0 0 0.85rem;
 }
 
 .ev-login-desc {
-  max-width: 34ch;
-  font-size: 1.08rem;
-  line-height: 1.55;
+  max-width: 100%;
+  font-size: 1.1rem;
+  line-height: 1.6;
   color: rgba(255, 255, 255, 0.9);
   margin: 0;
 }
 
 .ev-login-rodape {
+  position: absolute;
+  bottom: clamp(1.5rem, 3.5vw, 2.5rem);
+  width: calc(100% - 2 * clamp(2rem, 5vw, 3.5rem));
+  max-width: 28rem;
   font-size: 0.92rem;
   color: rgba(255, 255, 255, 0.78);
   border-top: 1px solid rgba(255, 255, 255, 0.18);
   padding-top: 1rem;
-  margin: 2rem 0 0;
+  margin: 0;
 }
 
 .ev-login-topo-mobile {
@@ -1040,10 +1133,10 @@ img {
    Área Autenticada (Painel com Menu Superior Unificado)
    ========================================================================== */
 .ev-painel-main {
-  padding: clamp(1.5rem, 3.5vw, 2.5rem) clamp(1rem, 5vw, 3rem);
-  max-width: 78rem;
-  margin: 0 auto;
   width: 100%;
+  max-width: 88rem;
+  margin-inline: auto;
+  padding: clamp(1.5rem, 3vw, 2.5rem) clamp(1.25rem, 4vw, 3rem);
 }
 
 .ev-painel-cabecalho {
@@ -1090,6 +1183,17 @@ img {
   margin: 0;
 }
 
+.ev-painel-sec-gap {
+  margin-top: 2rem;
+}
+
+.ev-bolsistas-grid {
+  display: grid;
+  grid-template-columns: minmax(19rem, 25rem) 1fr;
+  gap: 1.75rem;
+  align-items: start;
+}
+
 .ev-barras {
   list-style: none;
   margin: 0;
@@ -1118,8 +1222,10 @@ img {
 
 .ev-barra-preenchimento {
   height: 100%;
+  width: 0;
   background: var(--verde);
   border-radius: 3px;
+  transition: width 0.55s cubic-bezier(0.22, 1, 0.36, 1);
 }
 
 @media (max-width: 1040px) {
@@ -1128,11 +1234,24 @@ img {
   }
 }
 
+@media (max-width: 960px) {
+  .ev-bolsistas-grid {
+    grid-template-columns: 1fr;
+  }
+}
+
 /* ==========================================================================
    Formulários Estruturados, Filtros e Paginação
    ========================================================================== */
+.ev-form-pagina {
+  width: 100%;
+  max-width: 52rem;
+  margin-inline: auto;
+}
+
 .ev-form-coluna {
-  max-width: 720px;
+  width: 100%;
+  max-width: 52rem;
 }
 
 .ev-form-secao {
@@ -1220,6 +1339,35 @@ img {
   flex: 1 1 11rem;
 }
 
+.ev-filtros-acoes {
+  display: flex;
+  align-items: center;
+  gap: 0.65rem;
+  flex-wrap: wrap;
+}
+
+.ev-filtros-resumo {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem;
+  margin: -0.65rem 0 1.35rem;
+  font-size: 0.9rem;
+  color: var(--musgo);
+}
+
+.ev-chip {
+  display: inline-flex;
+  align-items: center;
+  padding: 0.2rem 0.6rem;
+  border-radius: var(--radius);
+  background: var(--verde-claro);
+  border: 1px solid var(--linha);
+  color: var(--verde-escuro);
+  font-weight: 600;
+  font-size: 0.84rem;
+}
+
 .ev-paginacao {
   display: flex;
   flex-wrap: wrap;
@@ -1259,12 +1407,9 @@ img {
   color: #fff;
 }
 
-.ev-nav a.is-active {
-  text-decoration: underline;
-  text-underline-offset: 6px;
-  text-decoration-thickness: 2px;
-}
-
+/* ==========================================================================
+   Indicadores Públicos & Transições Sutis
+   ========================================================================== */
 .ev-secao-cabecalho {
   display: flex;
   flex-wrap: wrap;
@@ -1294,7 +1439,7 @@ img {
 }
 
 .ev-resumo-home-inner {
-  max-width: 62rem;
+  max-width: 68rem;
   margin: 0 auto;
   padding: 2rem clamp(1rem, 5vw, 3rem);
   display: grid;
@@ -1330,40 +1475,6 @@ img {
   }
 }
 
-.ev-filtros-acoes {
-  display: flex;
-  align-items: center;
-  gap: 0.65rem;
-  flex-wrap: wrap;
-}
-
-.ev-filtros-resumo {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 0.5rem;
-  margin: -0.65rem 0 1.35rem;
-  font-size: 0.9rem;
-  color: var(--musgo);
-}
-
-.ev-chip {
-  display: inline-flex;
-  align-items: center;
-  padding: 0.2rem 0.6rem;
-  border-radius: var(--radius);
-  background: var(--verde-claro);
-  border: 1px solid var(--linha);
-  color: var(--verde-escuro);
-  font-weight: 600;
-  font-size: 0.84rem;
-}
-
-.ev-painel-sec-gap {
-  margin-top: 2rem;
-}
-
-/* Estado sutil de carregamento nos filtros dinâmicos */
 [data-ev-filtro-alvo] {
   transition: opacity 0.18s ease;
 }
@@ -1373,13 +1484,6 @@ img {
   pointer-events: none;
 }
 
-/* Animação da largura das barras */
-.ev-barra-preenchimento {
-  width: 0;
-  transition: width 0.55s cubic-bezier(0.22, 1, 0.36, 1);
-}
-
-/* Entrada sutil dos cards após carregamento ou filtro */
 @keyframes evFadeUp {
   from {
     opacity: 0;
@@ -1402,11 +1506,4 @@ img {
   .ev-anim-in {
     animation: none;
   }
-}
-
-.ev-nav a.is-active {
-  text-decoration: underline;
-  text-underline-offset: 6px;
-  text-decoration-thickness: 2px;
-  text-decoration-color: var(--ambar);
 }
