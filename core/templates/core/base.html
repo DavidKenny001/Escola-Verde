@@ -15,59 +15,43 @@
   {% if titulo == "Entrar" or request.resolver_match.url_name == "entrar" %}
     {% if messages %}<div class="ev-mensagens" role="status">{% for m in messages %}<p>{{ m }}</p>{% endfor %}</div>{% endif %}
     <main>
+
   {% elif user.is_authenticated and "/painel/" in request.path %}
-    <div class="ev-painel-shell">
-      <div class="ev-overlay" id="ev-overlay" aria-hidden="true"></div>
-      <aside class="ev-sidebar" id="ev-sidebar" aria-label="Menu de gestão">
-        <div>
-          <div class="ev-sidebar-topo">
-            <a class="ev-sidebar-marca" href="{% url 'core:painel' %}">Escola Verde</a>
-            <button type="button" class="ev-sidebar-fechar" data-ev-sidebar-close aria-label="Fechar menu">✕</button>
-          </div>
-          <nav class="ev-sidebar-nav">
-            {% if user.is_staff %}
-              <a href="{% url 'core:painel' %}" class="{% if request.resolver_match.url_name == 'painel' %}is-active{% endif %}">Painel</a>
-            {% endif %}
-            <a href="{% url 'core:novidades' %}" class="{% if request.resolver_match.url_name == 'novidades' %}is-active{% endif %}">Ações</a>
-            <a href="{% url 'core:indicadores' %}" class="{% if request.resolver_match.url_name == 'indicadores' %}is-active{% endif %}">Indicadores públicos</a>
-            {% if user.is_staff or perms.core.add_publicacao %}
-              <a href="{% url 'core:publicacao_nova' %}" class="{% if request.resolver_match.url_name == 'publicacao_nova' %}is-active{% endif %}">Nova ação</a>
-            {% endif %}
-            {% if user.is_staff %}
-              <a href="{% url 'core:coletas' %}" class="{% if request.resolver_match.url_name == 'coletas' or request.resolver_match.url_name == 'coleta_nova' or request.resolver_match.url_name == 'coleta_editar' or request.resolver_match.url_name == 'coleta_excluir' or request.resolver_match.url_name == 'tipo_novo' %}is-active{% endif %}">Coletas de materiais</a>
-              <a href="{% url 'core:bolsista_novo' %}" class="{% if request.resolver_match.url_name == 'bolsista_novo' %}is-active{% endif %}">Novo bolsista</a>
-            {% endif %}
-            {% if user.is_superuser %}
-              <a href="{% url 'core:administrador_novo' %}" class="{% if request.resolver_match.url_name == 'administrador_novo' %}is-active{% endif %}">Novo administrador</a>
-            {% endif %}
-            <hr class="ev-sidebar-divisor">
-            <a href="{% url 'core:index' %}">Área pública</a>
-          </nav>
-        </div>
-        <div class="ev-sidebar-rodape">
-          <span class="ev-sidebar-usuario">{{ user.first_name|default:user.username }}</span>
-          <form method="post" action="{% url 'core:sair' %}">
-            {% csrf_token %}
-            <button type="submit">Sair</button>
-          </form>
-        </div>
-      </aside>
-      <div class="ev-painel-corpo">
-        <div class="ev-painel-topbar-mobile">
-          <span>Escola Verde</span>
-          <button type="button" class="ev-menu-toggle" data-ev-sidebar-open aria-expanded="false" aria-controls="ev-sidebar">Menu</button>
-        </div>
-        {% if messages %}<div class="ev-mensagens" role="status">{% for m in messages %}<p>{{ m }}</p>{% endfor %}</div>{% endif %}
-        <main class="ev-painel-main">
+    <header class="ev-topo">
+      <a class="ev-marca" href="{% if user.is_staff %}{% url 'core:painel' %}{% else %}{% url 'core:index' %}{% endif %}">Escola Verde</a>
+      <button type="button" class="ev-menu-toggle" data-ev-nav-toggle aria-expanded="false" aria-controls="ev-nav-principal">Menu</button>
+      <nav class="ev-nav" id="ev-nav-principal" aria-label="Administração">
+        {% if user.is_staff %}
+          <a href="{% url 'core:painel' %}" class="{% if request.resolver_match.url_name == 'painel' %}is-active{% endif %}">Painel</a>
+        {% endif %}
+        {% if user.is_staff or perms.core.add_publicacao %}
+          <a href="{% url 'core:publicacao_nova' %}" class="{% if request.resolver_match.url_name == 'publicacao_nova' %}is-active{% endif %}">Nova ação</a>
+        {% endif %}
+        {% if user.is_staff %}
+          <a href="{% url 'core:coletas' %}" class="{% if request.resolver_match.url_name == 'coletas' or request.resolver_match.url_name == 'coleta_nova' or request.resolver_match.url_name == 'coleta_editar' or request.resolver_match.url_name == 'coleta_excluir' or request.resolver_match.url_name == 'tipo_novo' %}is-active{% endif %}">Coletas de materiais</a>
+          <a href="{% url 'core:bolsista_novo' %}" class="{% if request.resolver_match.url_name == 'bolsista_novo' %}is-active{% endif %}">Novo bolsista</a>
+        {% endif %}
+        {% if user.is_superuser %}
+          <a href="{% url 'core:administrador_novo' %}" class="{% if request.resolver_match.url_name == 'administrador_novo' %}is-active{% endif %}">Novo administrador</a>
+        {% endif %}
+        <a class="ev-nav-acesso" href="{% url 'core:index' %}">Área pública</a>
+        <form method="post" action="{% url 'core:sair' %}" class="ev-sair">
+          {% csrf_token %}
+          <button type="submit">Sair ({{ user.first_name|default:user.username }})</button>
+        </form>
+      </nav>
+    </header>
+    {% if messages %}<div class="ev-mensagens" role="status">{% for m in messages %}<p>{{ m }}</p>{% endfor %}</div>{% endif %}
+    <main class="ev-painel-main">
+
   {% else %}
     <header class="ev-topo">
       <a class="ev-marca" href="{% url 'core:index' %}">Escola Verde</a>
       <button type="button" class="ev-menu-toggle" data-ev-nav-toggle aria-expanded="false" aria-controls="ev-nav-principal">Menu</button>
       <nav class="ev-nav" id="ev-nav-principal" aria-label="Principal">
         <a href="{% url 'core:index' %}#sobre">Sobre</a>
-        <a href="{% url 'core:index' %}#acoes">O que fazemos</a>
-        <a href="{% url 'core:novidades' %}" class="{% if request.resolver_match.url_name == 'novidades' or request.resolver_match.url_name == 'novidade' %}is-active{% endif %}">Ações realizadas</a>
         <a href="{% url 'core:indicadores' %}" class="{% if request.resolver_match.url_name == 'indicadores' %}is-active{% endif %}">Indicadores</a>
+        <a href="{% url 'core:novidades' %}" class="{% if request.resolver_match.url_name == 'novidades' or request.resolver_match.url_name == 'novidade' %}is-active{% endif %}">Ações realizadas</a>
         {% if user.is_authenticated %}
           {% if user.is_staff %}
             <a href="{% url 'core:painel' %}">Painel</a>
@@ -89,12 +73,8 @@
 
   {% block content %}{% endblock %}
 
-  {% if titulo == "Entrar" or request.resolver_match.url_name == "entrar" %}
+  {% if titulo == "Entrar" or request.resolver_match.url_name == "entrar" or user.is_authenticated and "/painel/" in request.path %}
     </main>
-  {% elif user.is_authenticated and "/painel/" in request.path %}
-        </main>
-      </div>
-    </div>
   {% else %}
     </main>
     <footer class="ev-rodape">

@@ -7,8 +7,10 @@ from django.core.exceptions import PermissionDenied
 from django.core.paginator import Paginator
 from django.db.models import Count, Sum
 from django.shortcuts import get_object_or_404, redirect, render
+from django.contrib.auth import views as auth_views
+from django.urls import reverse
 
-from .forms import AdministradorForm, BolsistaForm, ColetaForm, FotoFormSet, PublicacaoForm, TipoMaterialForm
+from .forms import AdministradorForm, BolsistaForm, ColetaForm, FotoFormSet, LoginForm, PublicacaoForm, TipoMaterialForm
 from .models import Coleta, Publicacao, TipoMaterial
 
 MESES_PT = [
@@ -334,3 +336,19 @@ def bolsista_novo(request):
         request, form, "Novo bolsista", "Criar conta do bolsista",
         aviso="O bolsista poderá apenas cadastrar novas ações. O e-mail será o usuário de acesso.",
     )
+    
+class EquipeLoginView(auth_views.LoginView):
+    template_name = "core/formulario.html"
+    redirect_authenticated_user = True
+    authentication_form = LoginForm
+    extra_context = {"titulo": "Entrar", "botao": "Entrar"}
+
+    def get_success_url(self):
+        next_url = self.get_redirect_url()
+        if next_url:
+            return next_url
+        if self.request.user.is_staff:
+            return reverse("core:painel")
+        if self.request.user.has_perm("core.add_publicacao"):
+            return reverse("core:publicacao_nova")
+        return reverse("core:index")

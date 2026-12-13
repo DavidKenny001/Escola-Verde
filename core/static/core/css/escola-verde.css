@@ -1037,160 +1037,12 @@ img {
 }
 
 /* ==========================================================================
-   Área Autenticada (Sidebar + Painel)
+   Área Autenticada (Painel com Menu Superior Unificado)
    ========================================================================== */
-.ev-painel-shell {
-  min-height: 100vh;
-  display: grid;
-  grid-template-columns: var(--sidebar-w) 1fr;
-  background: var(--fundo);
-}
-
-.ev-sidebar {
-  position: fixed;
-  top: 0;
-  left: 0;
-  bottom: 0;
-  width: var(--sidebar-w);
-  background: var(--verde-escuro);
-  color: #fff;
-  display: flex;
-  flex-direction: column;
-  justify-content: space-between;
-  z-index: 30;
-  padding: 1.25rem 0;
-}
-
-.ev-sidebar-topo {
-  padding: 0 1.25rem 1.25rem;
-  border-bottom: 1px solid rgba(255, 255, 255, 0.14);
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-}
-
-.ev-sidebar-marca {
-  font-family: "Fraunces", Georgia, serif;
-  font-size: 1.3rem;
-  font-weight: 700;
-  color: #fff;
-  text-decoration: none;
-}
-
-.ev-sidebar-marca:hover {
-  color: #fff;
-}
-
-.ev-sidebar-fechar {
-  display: none;
-  min-height: 44px;
-  min-width: 44px;
-  background: none;
-  border: 1px solid rgba(255, 255, 255, 0.3);
-  border-radius: var(--radius);
-  color: #fff;
-  font-size: 1.1rem;
-  cursor: pointer;
-}
-
-.ev-sidebar-nav {
-  padding: 1rem 0;
-  flex: 1;
-  overflow-y: auto;
-}
-
-.ev-sidebar-nav a {
-  display: flex;
-  align-items: center;
-  min-height: 44px;
-  padding: 0.55rem 1.25rem;
-  color: rgba(255, 255, 255, 0.88);
-  text-decoration: none;
-  font-size: 0.96rem;
-  font-weight: 600;
-  border-left: 3px solid transparent;
-}
-
-.ev-sidebar-nav a:hover {
-  background: rgba(255, 255, 255, 0.08);
-  color: #fff;
-}
-
-.ev-sidebar-nav a.is-active {
-  border-left-color: var(--ambar);
-  background: rgba(255, 255, 255, 0.1);
-  color: #fff;
-}
-
-.ev-sidebar-divisor {
-  margin: 0.75rem 1.25rem;
-  border: 0;
-  border-top: 1px solid rgba(255, 255, 255, 0.14);
-}
-
-.ev-sidebar-rodape {
-  padding: 1rem 1.25rem 0;
-  border-top: 1px solid rgba(255, 255, 255, 0.14);
-  font-size: 0.9rem;
-}
-
-.ev-sidebar-usuario {
-  display: block;
-  font-weight: 600;
-  color: #fff;
-  margin-bottom: 0.4rem;
-  word-break: break-word;
-}
-
-.ev-sidebar-rodape form {
-  margin: 0;
-}
-
-.ev-sidebar-rodape button {
-  min-height: 44px;
-  padding: 0.25rem 0;
-  background: none;
-  border: 0;
-  color: rgba(255, 255, 255, 0.85);
-  font: 600 0.92rem/1 "Source Sans 3", system-ui, sans-serif;
-  text-decoration: underline;
-  text-underline-offset: 3px;
-  cursor: pointer;
-}
-
-.ev-sidebar-rodape button:hover {
-  color: #fff;
-}
-
-.ev-painel-corpo {
-  grid-column: 2;
-  min-width: 0;
-  display: flex;
-  flex-direction: column;
-}
-
-.ev-painel-topbar-mobile {
-  display: none;
-  background: var(--verde-escuro);
-  color: #fff;
-  padding: 0.65rem 1rem;
-  align-items: center;
-  justify-content: space-between;
-}
-
-.ev-painel-topbar-mobile span {
-  font-family: "Fraunces", Georgia, serif;
-  font-size: 1.2rem;
-  font-weight: 700;
-}
-
-.ev-painel-topbar-mobile .ev-menu-toggle {
-  display: inline-flex;
-}
-
 .ev-painel-main {
-  padding: clamp(1.25rem, 3vw, 2.25rem) clamp(1rem, 3.5vw, 2.5rem);
+  padding: clamp(1.5rem, 3.5vw, 2.5rem) clamp(1rem, 5vw, 3rem);
   max-width: 78rem;
+  margin: 0 auto;
   width: 100%;
 }
 
@@ -1270,50 +1122,9 @@ img {
   border-radius: 3px;
 }
 
-.ev-overlay {
-  display: none;
-}
-
 @media (max-width: 1040px) {
   .ev-painel-grid {
     grid-template-columns: 1fr;
-  }
-}
-
-@media (max-width: 859px) {
-  .ev-painel-shell {
-    grid-template-columns: 1fr;
-  }
-
-  .ev-painel-corpo {
-    grid-column: 1;
-  }
-
-  .ev-painel-topbar-mobile {
-    display: flex;
-  }
-
-  .ev-sidebar {
-    transform: translateX(-100%);
-    transition: transform 0.2s ease;
-  }
-
-  .ev-sidebar.is-open {
-    transform: translateX(0);
-  }
-
-  .ev-sidebar-fechar {
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-  }
-
-  .ev-overlay.is-open {
-    display: block;
-    position: fixed;
-    inset: 0;
-    background: rgba(15, 77, 27, 0.45);
-    z-index: 25;
   }
 }
 
@@ -1591,4 +1402,11 @@ img {
   .ev-anim-in {
     animation: none;
   }
+}
+
+.ev-nav a.is-active {
+  text-decoration: underline;
+  text-underline-offset: 6px;
+  text-decoration-thickness: 2px;
+  text-decoration-color: var(--ambar);
 }
