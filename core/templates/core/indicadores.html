@@ -10,7 +10,7 @@
     <a class="ev-btn ev-btn--secundario" href="{% url 'core:novidades' %}">Ver ações realizadas</a>
   </header>
 
-  <div data-ev-filtro-alvo>
+  <div data-ev-filtro-alvo="indicadores">
     <form method="get" action="{% url 'core:indicadores' %}" class="ev-filtros" data-ev-ajax-filtro>
       <div class="ev-field">
         <label for="ind-tipo">Material coletado</label>
@@ -73,6 +73,75 @@
       </div>
     </section>
 
+    <section class="ev-dashboard-graficos" aria-label="Gráficos de coletas">
+      <article class="ev-card">
+        <div class="ev-painel-bloco-titulo">
+          <h2>Proporção por material (kg)</h2>
+        </div>
+
+        {% if pizza_materiais %}
+          {{ pizza_materiais|json_script:"ev-pizza-dados" }}
+          <div class="ev-pizza-layout" data-ev-pizza-total="{{ total_residuos_kg|floatformat:'-2' }}">
+            <div class="ev-pizza-wrap">
+              <svg class="ev-pizza-svg" viewBox="0 0 220 220" role="img" aria-label="Gráfico de pizza das coletas em quilogramas por material" data-ev-pizza-svg></svg>
+              <div class="ev-pizza-centro" aria-live="polite">
+                <strong data-ev-pizza-valor>{{ total_residuos_kg|floatformat:"-2" }} kg</strong>
+                <span data-ev-pizza-rotulo>Total filtrado</span>
+              </div>
+            </div>
+            <ul class="ev-pizza-legenda" data-ev-pizza-legenda>
+              {% for m in pizza_materiais %}
+                <li data-pizza-idx="{{ forloop.counter0 }}" tabindex="0">
+                  <span class="ev-legenda-cor" data-cor="{{ m.cor }}"></span>
+                  <span class="ev-legenda-nome">{{ m.nome }}</span>
+                  <span class="ev-legenda-valor">{{ m.total|floatformat:"-2" }} kg · {{ m.percentual|floatformat:"-1" }}%</span>
+                </li>
+              {% endfor %}
+            </ul>
+          </div>
+        {% else %}
+          <p class="ev-empty" style="padding:1.25rem 0; text-align:left;">
+            Sem coletas em quilogramas para exibir no gráfico neste filtro.
+          </p>
+        {% endif %}
+      </article>
+
+      <article class="ev-card">
+        <div class="ev-painel-bloco-titulo">
+          <h2>{{ serie_titulo }}</h2>
+        </div>
+
+        {% if serie_coletas %}
+          <div class="ev-colunas" role="img" aria-label="{{ serie_titulo }}">
+            {% for s in serie_coletas %}
+              <div class="ev-coluna-item" title="{{ s.rotulo_completo }}: {{ s.total|floatformat:'-2' }} kg">
+                <span class="ev-coluna-valor">{% if s.total > 0 %}{{ s.total|floatformat:"-1" }}{% endif %}</span>
+                <div class="ev-coluna-trilha">
+                  <div class="ev-coluna-barra {% if s.total == 0 %}is-zero{% endif %}" data-percentual-y="{{ s.percentual }}"></div>
+                </div>
+                <span class="ev-coluna-rotulo">{{ s.rotulo }}</span>
+              </div>
+            {% endfor %}
+          </div>
+        {% else %}
+          <p class="ev-empty" style="padding:1.25rem 0; text-align:left;">
+            Sem dados no período selecionado para exibir a evolução.
+          </p>
+        {% endif %}
+
+        <div class="ev-metricas-rodape">
+          <div>
+            <strong>{{ total_coletas_qtd }}</strong>
+            <span>retiradas no filtro</span>
+          </div>
+          <div>
+            <strong>{{ total_com_certificado }}</strong>
+            <span>com certificado anexado</span>
+          </div>
+        </div>
+      </article>
+    </section>
+
     <div class="ev-painel-grid">
       <section aria-labelledby="titulo-ind-registros">
         <div class="ev-painel-bloco-titulo">
@@ -132,53 +201,28 @@
         {% endif %}
       </section>
 
-      <div style="display:grid; gap:1.25rem;">
-        <aside class="ev-card" aria-labelledby="titulo-ind-materiais">
-          <div class="ev-painel-bloco-titulo">
-            <h2 id="titulo-ind-materiais">Totais por material</h2>
-          </div>
-          {% if totais %}
-            <ul class="ev-barras">
-              {% for t in totais %}
-                <li>
-                  <div class="ev-barra-topo">
-                    <span>{{ t.nome }}</span>
-                    <span>{{ t.total|floatformat:"-2" }} {{ t.unidade }}</span>
-                  </div>
-                  <div class="ev-barra-trilha">
-                    <div class="ev-barra-preenchimento" data-percentual="{{ t.percentual }}"></div>
-                  </div>
-                </li>
-              {% endfor %}
-            </ul>
-          {% else %}
-            <p class="ev-empty" style="padding:0.75rem 0; text-align:left;">Sem coletas para o recorte atual.</p>
-          {% endif %}
-        </aside>
-
-        <aside class="ev-card" aria-labelledby="titulo-ind-acoes">
-          <div class="ev-painel-bloco-titulo">
-            <h2 id="titulo-ind-acoes">Ações por tipo</h2>
-          </div>
-          {% if total_acoes > 0 %}
-            <ul class="ev-barras">
-              {% for item in por_tipo %}
-                <li>
-                  <div class="ev-barra-topo">
-                    <span>{{ item.nome }}</span>
-                    <span>{{ item.total }}</span>
-                  </div>
-                  <div class="ev-barra-trilha">
-                    <div class="ev-barra-preenchimento" data-percentual="{{ item.percentual }}"></div>
-                  </div>
-                </li>
-              {% endfor %}
-            </ul>
-          {% else %}
-            <p class="ev-empty" style="padding:0.75rem 0; text-align:left;">Nenhuma ação registrada ainda.</p>
-          {% endif %}
-        </aside>
-      </div>
+      <aside class="ev-card" aria-labelledby="titulo-ind-materiais">
+        <div class="ev-painel-bloco-titulo">
+          <h2 id="titulo-ind-materiais">Totais por material</h2>
+        </div>
+        {% if totais %}
+          <ul class="ev-barras">
+            {% for t in totais %}
+              <li>
+                <div class="ev-barra-topo">
+                  <span>{{ t.nome }}</span>
+                  <span>{{ t.total|floatformat:"-2" }} {{ t.unidade }}</span>
+                </div>
+                <div class="ev-barra-trilha">
+                  <div class="ev-barra-preenchimento" data-percentual="{{ t.percentual }}"></div>
+                </div>
+              </li>
+            {% endfor %}
+          </ul>
+        {% else %}
+          <p class="ev-empty" style="padding:0.75rem 0; text-align:left;">Sem coletas para o recorte atual.</p>
+        {% endif %}
+      </aside>
     </div>
   </div>
 </section>

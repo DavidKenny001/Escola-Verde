@@ -7,6 +7,7 @@ from django.contrib.auth.decorators import login_required
 from django.core.exceptions import PermissionDenied
 from django.core.paginator import Paginator
 from django.db.models import Count, Sum
+from django.db.models.functions import ExtractMonth, ExtractYear
 from django.shortcuts import get_object_or_404, redirect, render
 from django.urls import reverse
 from django.views.decorators.http import require_POST
@@ -37,6 +38,21 @@ MESES_PT = [
     (10, "Outubro"),
     (11, "Novembro"),
     (12, "Dezembro"),
+]
+
+MESES_SIGLAS = {
+    1: "Jan", 2: "Fev", 3: "Mar", 4: "Abr", 5: "Mai", 6: "Jun",
+    7: "Jul", 8: "Ago", 9: "Set", 10: "Out", 11: "Nov", 12: "Dez",
+}
+
+PALETA_GRAFICO = [
+    "#0f4d1b",
+    "#1b6326",
+    "#4c9a1a",
+    "#a8741c",
+    "#4a5a4c",
+    "#6f8f5e",
+    "#7a4f0a",
 ]
 
 
@@ -139,15 +155,77 @@ def _filtrar_coletas(request):
             "percentual": max(pct, 4) if val > 0 else 0,
         })
 
-    total_kg = qs.filter(tipo__unidade="kg").aggregate(t=Sum("quantidade"))["t"] or Decimal("0")
+    qs_kg = qs.filter(tipo__unidade="kg")
+    total_kg = qs_kg.aggregate(t=Sum("quantidade"))["t"] or Decimal("0")
+
+    # Dados para o gráfico de pizza (materiais em kg)
+    pizza_materiais = []
+    total_kg_float = float(total_kg)
+    if total_kg_float > 0:
+        brutos_kg = [b for b in brutos if b["tipo__unidade"] == "kg" and float(b["total"] or 0) > 0]
+        for idx, item in enumerate(brutos_kg):
+            val = float(item["total"] or 0)
+            pct = round((val / total_kg_float) * 100, 1)
+            pizza_materiais.append({
+                "nome": item["tipo__nome"],
+                "total": round(val, 2),
+                "percentual": pct,
+                "cor": PALETA_GRAFICO[idx % len(PALETA_GRAFICO)],
+            })
+
+    # Dados para o gráfico de evolução (por mês ou por ano)
+    serie_coletas = []
+    serie_titulo = "Evolução mensal (kg)"
+    if total_kg_float > 0:
+        anos_filtrados = list(qs_kg.dates("data_coleta", "year", order="ASC"))
+        if ano.isdigit() or len(anos_filtrados) <= 1:
+            serie_titulo = f"Coletas por mês em {ano} (kg)" if ano.isdigit() else "Coletas por mês (kg)"
+            por_mes = {
+                r["m"]: float(r["total"] or 0)
+                for r in qs_kg.annotate(m=ExtractMonth("data_coleta")).values("m").annotate(total=Sum("quantidade"))
+            }
+            topo_serie = max(por_mes.values()) if por_mes else 0
+            for num, nome_completo in MESES_PT:
+                val = por_mes.get(num, 0)
+                pct = round((val / topo_serie) * 100) if topo_serie > 0 and val > 0 else 0
+                serie_coletas.append({
+                    "rotulo": MESES_SIGLAS[num],
+                    "rotulo_completo": nome_completo,
+                    "total": round(val, 2),
+                    "percentual": max(pct, 6) if val > 0 else 0,
+                })
+        else:
+            serie_titulo = "Coletas por ano (kg)"
+            por_ano = list(
+                qs_kg.annotate(y=ExtractYear("data_coleta"))
+                .values("y")
+                .annotate(total=Sum("quantidade"))
+                .order_by("y")
+            )
+            topo_serie = max((float(r["total"] or 0) for r in por_ano), default=0)
+            for r in por_ano:
+                val = float(r["total"] or 0)
+                pct = round((val / topo_serie) * 100) if topo_serie > 0 and val > 0 else 0
+                serie_coletas.append({
+                    "rotulo": str(r["y"]),
+                    "rotulo_completo": f"Ano {r['y']}",
+                    "total": round(val, 2),
+                    "percentual": max(pct, 6) if val > 0 else 0,
+                })
+
     anos = [d.year for d in Coleta.objects.dates("data_coleta", "year", order="DESC")]
 
     return {
         "coletas_qs": qs,
         "totais": totais,
         "total_residuos_kg": total_kg,
-        "tipos": tipos_qs,
+        "total_coletas_qtd": qs.count(),
+        "total_com_certificado": qs.exclude(certificado="").count(),
+        "pizza_materiais": pizza_materiais,
+        "serie_coletas": serie_coletas,
+        "serie_titulo": serie_titulo,
         "anos": anos,
+        "tipos": tipos_qs,
         "meses": MESES_PT,
         "tipo_sel": tipo,
         "ano_sel": ano,

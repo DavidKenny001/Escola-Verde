@@ -1857,3 +1857,219 @@ main:focus {
   outline: 3px solid #fff;
   outline-offset: 3px;
 }
+
+
+/* ==========================================================================
+   Dashboard de Indicadores Públicos (Gráfico de Pizza + Evolução)
+   ========================================================================== */
+.ev-dashboard-graficos {
+  display: grid;
+  grid-template-columns: 1.1fr 1fr;
+  gap: 1.5rem;
+  margin: 0 0 1.75rem;
+  align-items: stretch;
+}
+
+@media (max-width: 960px) {
+  .ev-dashboard-graficos {
+    grid-template-columns: 1fr;
+  }
+}
+
+.ev-pizza-layout {
+  display: grid;
+  grid-template-columns: 11.5rem 1fr;
+  gap: 1.25rem 1.5rem;
+  align-items: center;
+}
+
+@media (max-width: 560px) {
+  .ev-pizza-layout {
+    grid-template-columns: 1fr;
+    justify-items: center;
+  }
+}
+
+.ev-pizza-wrap {
+  position: relative;
+  width: 11.5rem;
+  height: 11.5rem;
+  margin-inline: auto;
+}
+
+.ev-pizza-svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+.ev-pizza-fatia {
+  cursor: pointer;
+  transition: opacity 0.18s ease, stroke-width 0.18s ease;
+}
+
+.ev-pizza-centro {
+  position: absolute;
+  inset: 2.35rem;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  pointer-events: none;
+  padding: 0.25rem;
+}
+
+.ev-pizza-centro strong {
+  font-family: "Fraunces", Georgia, serif;
+  font-size: 1.05rem;
+  line-height: 1.15;
+  color: var(--verde-escuro);
+  font-variant-numeric: tabular-nums;
+}
+
+.ev-pizza-centro span {
+  font-size: 0.74rem;
+  line-height: 1.2;
+  color: var(--musgo);
+  margin-top: 0.15rem;
+  max-width: 12ch;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.ev-pizza-legenda {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 0.45rem;
+  width: 100%;
+}
+
+.ev-pizza-legenda li {
+  display: grid;
+  grid-template-columns: 0.75rem 1fr auto;
+  gap: 0.5rem;
+  align-items: center;
+  padding: 0.3rem 0.45rem;
+  border-radius: var(--radius);
+  font-size: 0.9rem;
+  cursor: pointer;
+  transition: background-color 0.15s ease;
+}
+
+.ev-pizza-legenda li:hover,
+.ev-pizza-legenda li.is-ativo,
+.ev-pizza-legenda li:focus-visible {
+  background: var(--verde-claro);
+}
+
+.ev-legenda-cor {
+  width: 0.75rem;
+  height: 0.75rem;
+  border-radius: 3px;
+}
+
+.ev-legenda-nome {
+  font-weight: 600;
+  color: var(--texto);
+}
+
+.ev-legenda-valor {
+  color: var(--musgo);
+  font-size: 0.84rem;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.ev-colunas {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(0, 1fr));
+  gap: clamp(0.2rem, 1vw, 0.5rem);
+  height: 11.5rem;
+  padding-top: 1.25rem;
+  align-items: end;
+}
+
+.ev-coluna-item {
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 0.3rem;
+  min-width: 0;
+}
+
+.ev-coluna-valor {
+  font-size: 0.7rem;
+  font-weight: 600;
+  color: var(--musgo);
+  line-height: 1;
+  min-height: 0.75rem;
+  font-variant-numeric: tabular-nums;
+}
+
+.ev-coluna-trilha {
+  width: 100%;
+  max-width: 1.85rem;
+  flex: 1;
+  display: flex;
+  align-items: flex-end;
+  background: var(--fundo);
+  border: 1px solid var(--linha);
+  border-radius: 4px;
+  overflow: hidden;
+}
+
+.ev-coluna-barra {
+  width: 100%;
+  height: 0;
+  background: var(--verde);
+  border-radius: 3px 3px 0 0;
+  transition: height 0.55s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.ev-coluna-barra.is-zero {
+  background: transparent;
+}
+
+.ev-coluna-rotulo {
+  font-size: clamp(0.65rem, 1.3vw, 0.78rem);
+  font-weight: 600;
+  color: var(--musgo);
+  line-height: 1.1;
+}
+
+.ev-metricas-rodape {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 1rem 2rem;
+  margin-top: 1.15rem;
+  padding-top: 0.9rem;
+  border-top: 1px solid var(--linha);
+}
+
+.ev-metricas-rodape strong {
+  font-family: "Fraunces", Georgia, serif;
+  font-size: 1.2rem;
+  color: var(--verde-escuro);
+  margin-right: 0.3rem;
+  font-variant-numeric: tabular-nums;
+}
+
+.ev-metricas-rodape span {
+  font-size: 0.9rem;
+  color: var(--musgo);
+  font-weight: 600;
+}
+
+.ev-contraste .ev-coluna-barra {
+  background: #ffe14d;
+}
+
+.ev-contraste .ev-pizza-centro strong {
+  color: #ffe14d;
+}

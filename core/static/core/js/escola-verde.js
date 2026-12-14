@@ -70,12 +70,107 @@
     });
   });
 
-  // 6. Animação suave das barras horizontais e entrada dos cards
+  // 6. Gráfico de Pizza/Rosca SVG interativo + barras horizontais e verticais
+  function desenharPizza(escopo) {
+    var raiz = escopo || document;
+    var scriptDados = raiz.querySelector("#ev-pizza-dados") || document.getElementById("ev-pizza-dados");
+    var svg = raiz.querySelector("[data-ev-pizza-svg]");
+    var layout = raiz.querySelector("[data-ev-pizza-total]");
+    if (!scriptDados || !svg || !layout) return;
+
+    var dados = [];
+    try {
+      dados = JSON.parse(scriptDados.textContent || "[]");
+    } catch (e) {
+      return;
+    }
+    if (!dados.length) return;
+
+    var valorCentro = layout.querySelector("[data-ev-pizza-valor]");
+    var rotuloCentro = layout.querySelector("[data-ev-pizza-rotulo]");
+    var totalTexto = (layout.getAttribute("data-ev-pizza-total") || "0") + " kg";
+
+    // Pinta as bolinhas da legenda
+    layout.querySelectorAll("[data-cor]").forEach(function (dot) {
+      dot.style.backgroundColor = dot.getAttribute("data-cor");
+    });
+
+    var somaTotal = dados.reduce(function (acc, item) { return acc + Number(item.total || 0); }, 0);
+    if (somaTotal <= 0) return;
+
+    var ns = "http://www.w3.org/2000/svg";
+    var r = 76;
+    var circ = 2 * Math.PI * r;
+    var acumulado = 0;
+
+    svg.innerHTML = "";
+    var fatias = [];
+
+    dados.forEach(function (item, idx) {
+      var fracao = Number(item.total || 0) / somaTotal;
+      var comprimento = fracao * circ;
+      var circle = document.createElementNS(ns, "circle");
+      circle.setAttribute("cx", "110");
+      circle.setAttribute("cy", "110");
+      circle.setAttribute("r", String(r));
+      circle.setAttribute("fill", "none");
+      circle.setAttribute("stroke", item.cor);
+      circle.setAttribute("stroke-width", "34");
+      circle.setAttribute("stroke-dasharray", comprimento + " " + circ);
+      circle.setAttribute("stroke-dashoffset", String(-acumulado));
+      circle.setAttribute("transform", "rotate(-90 110 110)");
+      circle.setAttribute("data-pizza-idx", String(idx));
+      circle.classList.add("ev-pizza-fatia");
+
+      var title = document.createElementNS(ns, "title");
+      title.textContent = item.nome + ": " + String(item.total).replace(".", ",") + " kg (" + String(item.percentual).replace(".", ",") + "%)";
+      circle.appendChild(title);
+
+      svg.appendChild(circle);
+      fatias.push(circle);
+      acumulado += comprimento;
+    });
+
+    var itensLegenda = layout.querySelectorAll(".ev-pizza-legenda li");
+
+    function destacar(idxAtivo) {
+      fatias.forEach(function (c, i) {
+        var ativo = i === idxAtivo;
+        c.style.opacity = idxAtivo === null || ativo ? "1" : "0.42";
+        c.setAttribute("stroke-width", ativo ? "38" : "34");
+      });
+      itensLegenda.forEach(function (li, i) {
+        li.classList.toggle("is-ativo", i === idxAtivo);
+      });
+      if (idxAtivo !== null && dados[idxAtivo]) {
+        var d = dados[idxAtivo];
+        if (valorCentro) valorCentro.textContent = String(d.total).replace(".", ",") + " kg";
+        if (rotuloCentro) rotuloCentro.textContent = d.nome + " (" + String(d.percentual).replace(".", ",") + "%)";
+      } else {
+        if (valorCentro) valorCentro.textContent = totalTexto;
+        if (rotuloCentro) rotuloCentro.textContent = "Total filtrado";
+      }
+    }
+
+    fatias.forEach(function (circle, idx) {
+      circle.addEventListener("mouseenter", function () { destacar(idx); });
+      circle.addEventListener("mouseleave", function () { destacar(null); });
+    });
+
+    itensLegenda.forEach(function (li, idx) {
+      li.addEventListener("mouseenter", function () { destacar(idx); });
+      li.addEventListener("mouseleave", function () { destacar(null); });
+      li.addEventListener("focus", function () { destacar(idx); });
+      li.addEventListener("blur", function () { destacar(null); });
+    });
+  }
+
   function animarVisualizacoes(escopo) {
     var raiz = escopo || document;
-    var barras = raiz.querySelectorAll("[data-percentual]");
 
-    barras.forEach(function (barra) {
+    desenharPizza(raiz);
+
+    raiz.querySelectorAll("[data-percentual]").forEach(function (barra) {
       var valor = parseFloat(String(barra.getAttribute("data-percentual") || "0").replace(",", "."));
       if (isNaN(valor)) return;
       var largura = Math.max(0, Math.min(100, valor)) + "%";
@@ -86,6 +181,22 @@
         window.requestAnimationFrame(function () {
           window.requestAnimationFrame(function () {
             barra.style.width = largura;
+          });
+        });
+      }
+    });
+
+    raiz.querySelectorAll("[data-percentual-y]").forEach(function (coluna) {
+      var valor = parseFloat(String(coluna.getAttribute("data-percentual-y") || "0").replace(",", "."));
+      if (isNaN(valor)) return;
+      var altura = Math.max(0, Math.min(100, valor)) + "%";
+      if (reduzMovimento) {
+        coluna.style.height = altura;
+      } else {
+        coluna.style.height = "0%";
+        window.requestAnimationFrame(function () {
+          window.requestAnimationFrame(function () {
+            coluna.style.height = altura;
           });
         });
       }
