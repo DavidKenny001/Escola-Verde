@@ -90,7 +90,6 @@
     var rotuloCentro = layout.querySelector("[data-ev-pizza-rotulo]");
     var totalTexto = (layout.getAttribute("data-ev-pizza-total") || "0") + " kg";
 
-    // Pinta as bolinhas da legenda
     layout.querySelectorAll("[data-cor]").forEach(function (dot) {
       dot.style.backgroundColor = dot.getAttribute("data-cor");
     });
@@ -406,4 +405,16 @@
 
     aplicar();
   }
+
+  // 9. Transição suave de entrada (fallback para navegadores sem @view-transition)
+  var suportaViewTransition = "onpageswap" in window;
+  var conteudoPrincipal = document.getElementById("conteudo");
+  if (conteudoPrincipal && !suportaViewTransition && !reduzMovimento) {
+    conteudoPrincipal.classList.add("ev-pagina-entra");
+  }
+  window.addEventListener("pageshow", function (e) {
+    if (e.persisted && conteudoPrincipal) {
+      conteudoPrincipal.classList.remove("ev-pagina-entra");
+    }
+  });
 })();

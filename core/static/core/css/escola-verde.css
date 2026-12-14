@@ -2073,3 +2073,74 @@ main:focus {
 .ev-contraste .ev-pizza-centro strong {
   color: #ffe14d;
 }
+
+/* ==========================================================================
+   Transição suave entre páginas (sem resquício da página anterior)
+   ========================================================================== */
+@view-transition {
+  navigation: auto;
+}
+
+.ev-topo {
+  view-transition-name: ev-topo;
+}
+
+.ev-a11y {
+  view-transition-name: ev-a11y;
+}
+
+@keyframes evPaginaSai {
+  from {
+    opacity: 1;
+  }
+  to {
+    opacity: 0;
+  }
+}
+
+@keyframes evPaginaEntra {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+::view-transition-old(root) {
+  animation: evPaginaSai 0.13s ease forwards;
+}
+
+::view-transition-new(root) {
+  animation: evPaginaEntra 0.22s cubic-bezier(0.22, 1, 0.36, 1) 0.04s both;
+}
+
+::view-transition-old(ev-topo),
+::view-transition-new(ev-topo) {
+  animation-duration: 0.16s;
+}
+
+/* Fallback suave para navegadores sem @view-transition entre páginas */
+.ev-pagina-entra {
+  animation: evPaginaEntra 0.22s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.ev-sem-movimento::view-transition-old(root),
+.ev-sem-movimento::view-transition-new(root),
+.ev-sem-movimento::view-transition-group(*) {
+  animation: none !important;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  ::view-transition-old(root),
+  ::view-transition-new(root),
+  ::view-transition-group(*) {
+    animation: none !important;
+  }
+
+  .ev-pagina-entra {
+    animation: none;
+  }
+}
