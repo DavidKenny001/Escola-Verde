@@ -1,19 +1,29 @@
 {% extends "core/base.html" %}
 {% load static %}
 {% block content %}
-<section class="ev-hero" id="inicio">
+<section class="ev-hero" id="inicio" aria-labelledby="ev-hero-titulo">
   <div class="ev-hero-inner">
     <div class="ev-hero-texto">
-      <h1>Educação ambiental na prática, do canteiro à sala de aula</h1>
+      <h1 id="ev-hero-titulo">Educação ambiental na prática, do canteiro à sala de aula</h1>
       <p>O Programa Escola Verde integra ensino, pesquisa e extensão no IFSertão-PE Campus Petrolina, com horta orgânica, compostagem, coleta seletiva e descarte correto de pilhas e baterias.</p>
       <p class="ev-botoes">
         <a class="ev-btn ev-btn--destaque" href="#acoes">Conheça as ações</a>
         <a class="ev-btn ev-btn--claro" href="{% url 'core:indicadores' %}">Ver indicadores públicos</a>
       </p>
     </div>
-    <div class="ev-hero-logos">
-      <img class="ev-logo-nacional" src="{% static 'core/img/logo-escola-verde.png' %}" alt="Logo do Programa Escola Verde nacional" width="440" height="360">
-      <img class="ev-logo-campus" src="{% static 'core/img/logo-pev.png' %}" alt="Selo Educação Ambiental PEV — IFSertão-PE Campus Petrolina" width="360" height="360">
+    <div class="ev-hero-selos">
+      <figure class="ev-selo">
+        <div class="ev-selo-moldura">
+          <img class="ev-logo-nacional" src="{% static 'core/img/logo-escola-verde-recorte.png' %}" alt="Logotipo do Programa Escola Verde, do MEC: uma casa verde com o símbolo de reciclagem sobre uma folha" width="788" height="642">
+        </div>
+        <figcaption>Programa nacional</figcaption>
+      </figure>
+      <figure class="ev-selo">
+        <div class="ev-selo-moldura">
+          <img class="ev-logo-campus" src="{% static 'core/img/logo-pev.png' %}" alt="Selo Educação Ambiental PEV, IFSertão-PE Campus Petrolina, com um globo e uma folha" width="500" height="500">
+        </div>
+        <figcaption>Campus Petrolina</figcaption>
+      </figure>
     </div>
   </div>
 </section>

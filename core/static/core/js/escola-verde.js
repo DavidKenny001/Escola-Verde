@@ -2,7 +2,8 @@
 (function () {
   "use strict";
 
-  var reduzMovimento = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  var reduzMovimento = (window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches) ||
+    document.documentElement.classList.contains("ev-sem-movimento");
 
   // 1. Menu da barra pública no mobile
   var publicToggle = document.querySelector("[data-ev-nav-toggle]");
@@ -171,4 +172,92 @@
     e.preventDefault();
     atualizarAreaFiltrada(href);
   });
+
+  // 8. Painel de acessibilidade (preferências salvas no navegador)
+  var a11y = document.querySelector("[data-ev-a11y]");
+  if (a11y) {
+    var ESCALAS = [0.9, 1, 1.15, 1.3, 1.5];
+    var PADRAO = { escala: 1, contraste: false, links: false, espaco: false, leitura: false, movimento: false };
+    var CLASSES = {
+      contraste: "ev-contraste",
+      links: "ev-links-destacados",
+      espaco: "ev-espaco-texto",
+      leitura: "ev-fonte-leitura",
+      movimento: "ev-sem-movimento"
+    };
+    var raiz = document.documentElement;
+    var prefs = Object.assign({}, PADRAO);
+
+    try {
+      var salvo = JSON.parse(localStorage.getItem("ev-a11y") || "{}");
+      Object.keys(PADRAO).forEach(function (k) {
+        if (typeof salvo[k] === typeof PADRAO[k]) prefs[k] = salvo[k];
+      });
+      if (!ESCALAS[prefs.escala]) prefs.escala = 1;
+    } catch (e) {}
+
+    var toggle = a11y.querySelector(".ev-a11y-toggle");
+    var painel = a11y.querySelector(".ev-a11y-painel");
+    var saida = a11y.querySelector("[data-a11y-escala]");
+    var btnMenos = a11y.querySelector('[data-a11y="fonte-menos"]');
+    var btnMais = a11y.querySelector('[data-a11y="fonte-mais"]');
+
+    function carregarFonteLeitura() {
+      if (document.getElementById("ev-fonte-leitura-css")) return;
+      var link = document.createElement("link");
+      link.id = "ev-fonte-leitura-css";
+      link.rel = "stylesheet";
+      link.href = "https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible:wght@400;700&display=swap";
+      document.head.appendChild(link);
+    }
+
+    function aplicar() {
+      raiz.style.fontSize = ESCALAS[prefs.escala] === 1 ? "" : (ESCALAS[prefs.escala] * 100) + "%";
+      Object.keys(CLASSES).forEach(function (k) {
+        raiz.classList.toggle(CLASSES[k], !!prefs[k]);
+        var b = a11y.querySelector('[data-a11y="' + k + '"]');
+        if (b) b.setAttribute("aria-pressed", String(!!prefs[k]));
+      });
+      if (prefs.leitura) carregarFonteLeitura();
+      if (saida) saida.textContent = Math.round(ESCALAS[prefs.escala] * 100) + "%";
+      if (btnMenos) btnMenos.disabled = prefs.escala === 0;
+      if (btnMais) btnMais.disabled = prefs.escala === ESCALAS.length - 1;
+    }
+
+    function salvar() {
+      try { localStorage.setItem("ev-a11y", JSON.stringify(prefs)); } catch (e) {}
+    }
+
+    function abrirPainel(abrir) {
+      painel.hidden = !abrir;
+      toggle.setAttribute("aria-expanded", String(abrir));
+    }
+
+    toggle.addEventListener("click", function () { abrirPainel(painel.hidden); });
+
+    a11y.addEventListener("click", function (e) {
+      var b = e.target.closest("[data-a11y]");
+      if (!b) return;
+      var acao = b.getAttribute("data-a11y");
+      if (acao === "fonte-menos") prefs.escala = Math.max(0, prefs.escala - 1);
+      else if (acao === "fonte-mais") prefs.escala = Math.min(ESCALAS.length - 1, prefs.escala + 1);
+      else if (acao === "restaurar") prefs = Object.assign({}, PADRAO);
+      else if (acao in CLASSES) prefs[acao] = !prefs[acao];
+      aplicar();
+      salvar();
+    });
+
+    document.addEventListener("keydown", function (e) {
+      if (e.key === "Escape" && !painel.hidden) {
+        abrirPainel(false);
+        toggle.focus();
+      }
+    });
+
+    document.addEventListener("click", function (e) {
+      if (!painel.hidden && !a11y.contains(e.target)) abrirPainel(false);
+    });
+
+    aplicar();
+  }
 })();

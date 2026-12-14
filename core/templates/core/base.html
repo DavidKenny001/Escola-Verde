@@ -15,9 +15,10 @@
   <script defer src="{% static 'core/js/escola-verde.js' %}"></script>
 </head>
 <body>
+  <a class="ev-pular" href="#conteudo">Pular para o conteúdo principal</a>
   {% if titulo == "Entrar" or request.resolver_match.url_name == "entrar" %}
     {% if messages %}<div class="ev-mensagens" role="status">{% for m in messages %}<p>{{ m }}</p>{% endfor %}</div>{% endif %}
-    <main>
+    <main id="conteudo" tabindex="-1">
 
   {% elif user.is_authenticated and "/painel/" in request.path %}
     <header class="ev-topo">
@@ -48,9 +49,23 @@
       </nav>
     </header>
     {% if messages %}<div class="ev-mensagens" role="status">{% for m in messages %}<p>{{ m }}</p>{% endfor %}</div>{% endif %}
-    <main class="ev-painel-main">
+    <main id="conteudo" tabindex="-1" class="ev-painel-main">
 
   {% else %}
+    <script>
+      (function () {
+        try {
+          var p = JSON.parse(localStorage.getItem("ev-a11y") || "{}"), h = document.documentElement;
+          var escalas = [0.9, 1, 1.15, 1.3, 1.5];
+          if (typeof p.escala === "number" && escalas[p.escala]) h.style.fontSize = (escalas[p.escala] * 100) + "%";
+          if (p.contraste) h.classList.add("ev-contraste");
+          if (p.links) h.classList.add("ev-links-destacados");
+          if (p.espaco) h.classList.add("ev-espaco-texto");
+          if (p.leitura) h.classList.add("ev-fonte-leitura");
+          if (p.movimento) h.classList.add("ev-sem-movimento");
+        } catch (e) {}
+      })();
+    </script>
     <header class="ev-topo">
       <a class="ev-marca" href="{% url 'core:index' %}">
         <img class="ev-marca-logo" src="{% static 'core/img/logo-pev.png' %}" alt="" width="36" height="36">
@@ -77,7 +92,7 @@
       </nav>
     </header>
     {% if messages %}<div class="ev-mensagens" role="status">{% for m in messages %}<p>{{ m }}</p>{% endfor %}</div>{% endif %}
-    <main>
+    <main id="conteudo" tabindex="-1">
   {% endif %}
 
   {% block content %}{% endblock %}
@@ -95,6 +110,41 @@
         {% endif %}
       </div>
     </footer>
+
+    <div class="ev-a11y" data-ev-a11y>
+      <button type="button" class="ev-a11y-toggle" aria-expanded="false" aria-controls="ev-a11y-painel">
+        <svg aria-hidden="true" focusable="false" viewBox="0 0 24 24" width="24" height="24"><circle cx="12" cy="4.6" r="2.1" fill="currentColor"/><path d="M4 8.6h16M12 8.6v5.2m0 0-3.4 6.6m3.4-6.6 3.4 6.6" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"/></svg>
+        <span>Acessibilidade</span>
+      </button>
+      <div class="ev-a11y-painel" id="ev-a11y-painel" role="group" aria-labelledby="ev-a11y-titulo" hidden>
+        <p class="ev-a11y-titulo" id="ev-a11y-titulo">Recursos de acessibilidade</p>
+        <div class="ev-a11y-linha">
+          <span id="ev-a11y-rotulo-fonte">Tamanho do texto</span>
+          <div class="ev-a11y-fonte" role="group" aria-labelledby="ev-a11y-rotulo-fonte">
+            <button type="button" data-a11y="fonte-menos" aria-label="Diminuir o texto">A−</button>
+            <output data-a11y-escala aria-live="polite">100%</output>
+            <button type="button" data-a11y="fonte-mais" aria-label="Aumentar o texto">A+</button>
+          </div>
+        </div>
+        <button type="button" class="ev-a11y-opcao" data-a11y="contraste" aria-pressed="false">Alto contraste</button>
+        <button type="button" class="ev-a11y-opcao" data-a11y="links" aria-pressed="false">Destacar links</button>
+        <button type="button" class="ev-a11y-opcao" data-a11y="espaco" aria-pressed="false">Aumentar espaçamento do texto</button>
+        <button type="button" class="ev-a11y-opcao" data-a11y="leitura" aria-pressed="false">Fonte de leitura facilitada</button>
+        <button type="button" class="ev-a11y-opcao" data-a11y="movimento" aria-pressed="false">Reduzir animações</button>
+        <button type="button" class="ev-a11y-restaurar" data-a11y="restaurar">Restaurar padrão</button>
+      </div>
+    </div>
+
+    <div vw class="enabled">
+      <div vw-access-button class="active"></div>
+      <div vw-plugin-wrapper>
+        <div class="vw-plugin-top-wrapper"></div>
+      </div>
+    </div>
+    <script src="https://vlibras.gov.br/app/vlibras-plugin.js"></script>
+    <script>
+      if (window.VLibras) { new window.VLibras.Widget("https://vlibras.gov.br/app"); }
+    </script>
   {% endif %}
 </body>
 </html>
