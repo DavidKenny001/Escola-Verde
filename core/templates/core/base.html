@@ -30,13 +30,11 @@
       <nav class="ev-nav" id="ev-nav-principal" aria-label="Administração">
         {% if user.is_staff %}
           <a href="{% url 'core:painel' %}" class="{% if request.resolver_match.url_name == 'painel' %}is-active{% endif %}">Painel</a>
-        {% endif %}
-        {% if user.is_staff or perms.core.add_publicacao %}
-          <a href="{% url 'core:publicacao_nova' %}" class="{% if request.resolver_match.url_name == 'publicacao_nova' %}is-active{% endif %}">Nova ação</a>
-        {% endif %}
-        {% if user.is_staff %}
-          <a href="{% url 'core:coletas' %}" class="{% if request.resolver_match.url_name == 'coletas' or request.resolver_match.url_name == 'coleta_nova' or request.resolver_match.url_name == 'coleta_editar' or request.resolver_match.url_name == 'coleta_excluir' or request.resolver_match.url_name == 'tipo_novo' %}is-active{% endif %}">Coletas de materiais</a>
+          <a href="{% url 'core:acoes_painel' %}" class="{% if request.resolver_match.url_name == 'acoes_painel' or request.resolver_match.url_name == 'publicacao_nova' or request.resolver_match.url_name == 'publicacao_editar' or request.resolver_match.url_name == 'publicacao_excluir' %}is-active{% endif %}">Ações</a>
+          <a href="{% url 'core:coletas' %}" class="{% if request.resolver_match.url_name == 'coletas' or request.resolver_match.url_name == 'coleta_nova' or request.resolver_match.url_name == 'coleta_editar' or request.resolver_match.url_name == 'coleta_excluir' or request.resolver_match.url_name == 'tipo_novo' %}is-active{% endif %}">Coletas</a>
           <a href="{% url 'core:bolsista_novo' %}" class="{% if request.resolver_match.url_name == 'bolsista_novo' %}is-active{% endif %}">Novo bolsista</a>
+        {% elif perms.core.add_publicacao %}
+          <a href="{% url 'core:publicacao_nova' %}" class="{% if request.resolver_match.url_name == 'publicacao_nova' %}is-active{% endif %}">Nova ação</a>
         {% endif %}
         {% if user.is_superuser %}
           <a href="{% url 'core:administrador_novo' %}" class="{% if request.resolver_match.url_name == 'administrador_novo' %}is-active{% endif %}">Novo administrador</a>

@@ -13,6 +13,7 @@ urlpatterns = [
     path("novidades/", views.novidades, name="novidades"),
     path("novidades/<int:pk>/", views.novidade, name="novidade"),
     path("painel/", views.painel, name="painel"),
+    path("painel/acoes/", views.acoes_painel, name="acoes_painel"),
     path("painel/nova/", views.publicacao_nova, name="publicacao_nova"),
     path("painel/<int:pk>/editar/", views.publicacao_editar, name="publicacao_editar"),
     path("painel/<int:pk>/excluir/", views.publicacao_excluir, name="publicacao_excluir"),

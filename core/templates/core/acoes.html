@@ -1,0 +1,154 @@
+{% extends "core/base.html" %}
+{% block title %}Ações | Escola Verde{% endblock %}
+{% block content %}
+<header class="ev-painel-cabecalho">
+  <div>
+    <h1>Ações realizadas</h1>
+    <p class="ev-painel-data">{% now "d/m/Y" %}</p>
+  </div>
+  <div class="ev-botoes ev-botoes--topo">
+    <a class="ev-btn ev-btn--primario" href="{% url 'core:publicacao_nova' %}">Nova ação</a>
+    <a class="ev-btn ev-btn--secundario" href="{% url 'core:novidades' %}">Ver na área pública</a>
+    <a class="ev-btn-cancelar" href="{% url 'core:painel' %}">Voltar ao painel</a>
+  </div>
+</header>
+
+<div data-ev-filtro-alvo="acoes">
+  <form method="get" action="{% url 'core:acoes_painel' %}" class="ev-filtros" data-ev-ajax-filtro>
+    <div class="ev-field">
+      <label for="filtro-acao-tipo">Tipo de ação</label>
+      <select id="filtro-acao-tipo" name="tipo">
+        <option value="">Todos os tipos</option>
+        {% for chave, rotulo in tipos_acao %}
+          <option value="{{ chave }}" {% if tipo_sel == chave %}selected{% endif %}>{{ rotulo }}</option>
+        {% endfor %}
+      </select>
+    </div>
+    <div class="ev-field">
+      <label for="filtro-acao-ano">Ano</label>
+      <select id="filtro-acao-ano" name="ano">
+        <option value="">Todos os anos</option>
+        {% for a in anos_acoes %}
+          <option value="{{ a }}" {% if ano_sel == a|stringformat:"s" %}selected{% endif %}>{{ a }}</option>
+        {% endfor %}
+      </select>
+    </div>
+    <div class="ev-field">
+      <label for="filtro-acao-mes">Mês</label>
+      <select id="filtro-acao-mes" name="mes">
+        <option value="">Todos os meses</option>
+        {% for num, nome in meses %}
+          <option value="{{ num }}" {% if mes_sel == num|stringformat:"s" %}selected{% endif %}>{{ nome }}</option>
+        {% endfor %}
+      </select>
+    </div>
+    <div class="ev-filtros-acoes">
+      <button class="ev-btn ev-btn--primario" type="submit">Filtrar</button>
+      {% if tem_filtro %}
+        <a class="ev-btn-cancelar" href="{% url 'core:acoes_painel' %}" data-ev-filtro-limpar>Limpar</a>
+      {% endif %}
+    </div>
+  </form>
+
+  {% if tem_filtro %}
+    <div class="ev-filtros-resumo" role="status">
+      <span>Filtro aplicado:</span>
+      {% for f in filtros_ativos %}<span class="ev-chip">{{ f }}</span>{% endfor %}
+    </div>
+  {% endif %}
+
+  <div class="ev-painel-grid">
+    <section aria-labelledby="titulo-acoes-registros">
+      <div class="ev-painel-bloco-titulo">
+        <h2 id="titulo-acoes-registros">Registros</h2>
+      </div>
+      <div class="ev-table-wrap">
+        <table class="ev-table ev-table--responsiva">
+          <thead>
+            <tr>
+              <th>Data</th>
+              <th>Ação</th>
+              <th>Tipo</th>
+              <th>Local</th>
+              <th>Pessoas</th>
+              <th>Responsável</th>
+              <th>Ações</th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for p in publicacoes %}
+              <tr>
+                <td data-col="data">{{ p.data_acao|date:"d/m/Y" }}</td>
+                <td data-col="titulo">
+                  <a href="{% url 'core:novidade' p.pk %}">{{ p.titulo }}</a>
+                </td>
+                <td data-col="tipo"><span class="ev-badge">{{ p.get_tipo_display }}</span></td>
+                <td data-col="local">{{ p.local|default:"—" }}</td>
+                <td data-col="detalhe">{{ p.pessoas_atendidas|default:"—" }}</td>
+                <td data-col="detalhe">
+                  {% if p.autor %}{{ p.autor.first_name|default:p.autor.username }}{% else %}—{% endif %}
+                </td>
+                <td data-col="acoes">
+                  <div class="ev-table-acoes">
+                    <a class="ev-link-acao" href="{% url 'core:novidade' p.pk %}">Ver</a>
+                    <a class="ev-link-acao" href="{% url 'core:publicacao_editar' p.pk %}">Editar</a>
+                    <a class="ev-link-acao ev-link-acao--perigo" href="{% url 'core:publicacao_excluir' p.pk %}">Excluir</a>
+                  </div>
+                </td>
+              </tr>
+            {% empty %}
+              <tr>
+                <td colspan="7" class="ev-empty">
+                  Nenhuma ação encontrada.
+                  <a href="{% url 'core:publicacao_nova' %}">Nova ação</a>
+                </td>
+              </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+
+      {% if page_obj.has_other_pages %}
+        <nav class="ev-paginacao" aria-label="Paginação">
+          <span>Página {{ page_obj.number }} de {{ page_obj.paginator.num_pages }}</span>
+          <div class="ev-paginacao-links">
+            {% if page_obj.has_previous %}
+              <a href="?page={{ page_obj.previous_page_number }}{% if tipo_sel %}&tipo={{ tipo_sel }}{% endif %}{% if ano_sel %}&ano={{ ano_sel }}{% endif %}{% if mes_sel %}&mes={{ mes_sel }}{% endif %}">Anterior</a>
+            {% endif %}
+            <span class="is-atual">{{ page_obj.number }}</span>
+            {% if page_obj.has_next %}
+              <a href="?page={{ page_obj.next_page_number }}{% if tipo_sel %}&tipo={{ tipo_sel }}{% endif %}{% if ano_sel %}&ano={{ ano_sel }}{% endif %}{% if mes_sel %}&mes={{ mes_sel }}{% endif %}">Próxima</a>
+            {% endif %}
+          </div>
+        </nav>
+      {% endif %}
+    </section>
+
+    <aside class="ev-card" aria-labelledby="titulo-acoes-totais">
+      <div class="ev-painel-bloco-titulo">
+        <h2 id="titulo-acoes-totais">Totais por tipo</h2>
+      </div>
+      <p class="ev-data" style="margin-bottom: 1rem;">
+        <strong>{{ total_acoes }}</strong> ação(ões) · <strong>{{ total_pessoas }}</strong> pessoas atendidas
+      </p>
+      {% if total_acoes > 0 %}
+        <ul class="ev-barras">
+          {% for item in por_tipo %}
+            <li>
+              <div class="ev-barra-topo">
+                <span>{{ item.nome }}</span>
+                <span>{{ item.total }}</span>
+              </div>
+              <div class="ev-barra-trilha">
+                <div class="ev-barra-preenchimento" data-percentual="{{ item.percentual }}"></div>
+              </div>
+            </li>
+          {% endfor %}
+        </ul>
+      {% else %}
+        <p class="ev-empty" style="padding: 1rem 0; text-align: left;">Nenhuma ação encontrada.</p>
+      {% endif %}
+    </aside>
+  </div>
+</div>
+{% endblock %}

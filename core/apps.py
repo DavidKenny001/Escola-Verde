@@ -4,7 +4,7 @@ from django.db.models.signals import post_migrate
 TIPOS_PADRAO = [
     ("Pilhas", "kg"),
     ("Vidro", "kg"),
-    ("Luvas", "un"),
+    ("Luvas", "kg"),
     ("Resíduos de laboratório", "kg"),
     ("Material seco reciclável", "kg"),
 ]

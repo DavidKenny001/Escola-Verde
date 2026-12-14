@@ -103,25 +103,40 @@
 
   animarVisualizacoes(document);
 
-  // 7. Filtros dinâmicos sem recarregar a página inteira (Progressive Enhancement)
-  function montarUrlFiltro(form) {
+  // 7. Filtros dinâmicos independentes por bloco (Progressive Enhancement)
+  function montarUrlFiltro(form, limpar) {
     var base = form.getAttribute("action") || window.location.pathname;
-    var params = new URLSearchParams();
-    new FormData(form).forEach(function (valor, chave) {
-      var limpo = String(valor || "").trim();
-      if (limpo) params.set(chave, limpo);
+    var atual = window.location.pathname === base ? window.location.search : "";
+    var params = new URLSearchParams(atual);
+    var chavePagina = form.getAttribute("data-ev-page-param") || "page";
+    params.delete(chavePagina);
+
+    form.querySelectorAll("select[name], input[name]").forEach(function (campo) {
+      if (campo.type === "hidden" || campo.disabled) return;
+      var nome = campo.getAttribute("name");
+      if (!nome) return;
+      if (limpar) {
+        campo.value = "";
+        params.delete(nome);
+      } else {
+        var limpo = String(campo.value || "").trim();
+        if (limpo) params.set(nome, limpo);
+        else params.delete(nome);
+      }
     });
+
     var qs = params.toString();
     return qs ? base + "?" + qs : base;
   }
 
-  function atualizarAreaFiltrada(url) {
-    var alvo = document.querySelector("[data-ev-filtro-alvo]");
+  function atualizarAreaFiltrada(url, origemEl) {
+    var alvo = origemEl ? origemEl.closest("[data-ev-filtro-alvo]") : document.querySelector("[data-ev-filtro-alvo]");
     if (!alvo || !window.fetch || !window.DOMParser) {
       window.location.href = url;
       return;
     }
 
+    var nomeAlvo = alvo.getAttribute("data-ev-filtro-alvo");
     alvo.classList.add("is-loading");
     alvo.setAttribute("aria-busy", "true");
 
@@ -132,7 +147,8 @@
       })
       .then(function (html) {
         var doc = new window.DOMParser().parseFromString(html, "text/html");
-        var novoAlvo = doc.querySelector("[data-ev-filtro-alvo]");
+        var seletor = nomeAlvo ? '[data-ev-filtro-alvo="' + nomeAlvo + '"]' : "[data-ev-filtro-alvo]";
+        var novoAlvo = doc.querySelector(seletor);
         if (!novoAlvo) {
           window.location.href = url;
           return;
@@ -140,6 +156,14 @@
         alvo.innerHTML = novoAlvo.innerHTML;
         alvo.classList.remove("is-loading");
         alvo.removeAttribute("aria-busy");
+
+        var statsAtual = document.querySelector("[data-ev-stats]");
+        var statsNovo = doc.querySelector("[data-ev-stats]");
+        if (statsAtual && statsNovo) {
+          statsAtual.innerHTML = statsNovo.innerHTML;
+          animarVisualizacoes(statsAtual);
+        }
+
         if (window.history && window.history.replaceState) {
           window.history.replaceState(null, "", url);
         }
@@ -154,23 +178,34 @@
     var select = e.target.closest("[data-ev-ajax-filtro] select");
     if (!select) return;
     var form = select.closest("form");
-    if (form) atualizarAreaFiltrada(montarUrlFiltro(form));
+    if (form) atualizarAreaFiltrada(montarUrlFiltro(form, false), form);
   });
 
   document.addEventListener("submit", function (e) {
     var form = e.target.closest("[data-ev-ajax-filtro]");
     if (!form) return;
     e.preventDefault();
-    atualizarAreaFiltrada(montarUrlFiltro(form));
+    atualizarAreaFiltrada(montarUrlFiltro(form, false), form);
   });
 
   document.addEventListener("click", function (e) {
-    var linkLimpar = e.target.closest("[data-ev-filtro-limpar], [data-ev-filtro-alvo] .ev-paginacao a");
-    if (!linkLimpar) return;
-    var href = linkLimpar.getAttribute("href");
+    var limpar = e.target.closest("[data-ev-filtro-limpar]");
+    if (limpar) {
+      var alvo = limpar.closest("[data-ev-filtro-alvo]");
+      var form = alvo ? alvo.querySelector("[data-ev-ajax-filtro]") : null;
+      if (form) {
+        e.preventDefault();
+        atualizarAreaFiltrada(montarUrlFiltro(form, true), form);
+      }
+      return;
+    }
+
+    var linkPag = e.target.closest("[data-ev-filtro-alvo] .ev-paginacao a");
+    if (!linkPag) return;
+    var href = linkPag.getAttribute("href");
     if (!href) return;
     e.preventDefault();
-    atualizarAreaFiltrada(href);
+    atualizarAreaFiltrada(href, linkPag);
   });
 
   // 8. Painel de acessibilidade (preferências salvas no navegador)

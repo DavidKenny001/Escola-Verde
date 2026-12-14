@@ -84,8 +84,8 @@ def _formulario(request, form, titulo, botao, **extra):
     return render(request, "core/formulario.html", {"form": form, "titulo": titulo, "botao": botao, **extra})
 
 
-def _paginar(request, qs, por_pagina=10):
-    return Paginator(qs, por_pagina).get_page(request.GET.get("page"))
+def _paginar(request, qs, por_pagina=10, param="page"):
+    return Paginator(qs, por_pagina).get_page(request.GET.get(param))
 
 
 def _filtrar_coletas(request):
@@ -157,14 +157,15 @@ def _filtrar_coletas(request):
     }
 
 
-def _resumo_acoes():
-    agregado = Publicacao.objects.aggregate(total=Count("id"), pessoas=Sum("pessoas_atendidas"))
+def _resumo_acoes(qs=None):
+    base = qs if qs is not None else Publicacao.objects.all()
+    agregado = base.aggregate(total=Count("id"), pessoas=Sum("pessoas_atendidas"))
     total_acoes = agregado["total"] or 0
     total_pessoas = agregado["pessoas"] or 0
 
     contagens = {
         row["tipo"]: row["total"]
-        for row in Publicacao.objects.values("tipo").annotate(total=Count("id"))
+        for row in base.values("tipo").annotate(total=Count("id"))
     }
 
     por_tipo = []
@@ -185,6 +186,45 @@ def _resumo_acoes():
         "total_escolas": contagens.get("escola", 0),
         "total_palestras": contagens.get("palestra", 0),
         "por_tipo": por_tipo,
+    }
+
+
+def _filtrar_acoes(request, prefixo=""):
+    qs = Publicacao.objects.select_related("autor")
+    tipo = request.GET.get(f"{prefixo}tipo", "").strip()
+    ano = request.GET.get(f"{prefixo}ano", "").strip()
+    mes = request.GET.get(f"{prefixo}mes", "").strip()
+
+    filtros_ativos = []
+    mapa_tipos = dict(Publicacao.TIPOS_ACAO)
+
+    if tipo in mapa_tipos:
+        qs = qs.filter(tipo=tipo)
+        filtros_ativos.append(f"Tipo: {mapa_tipos[tipo]}")
+
+    if ano.isdigit():
+        qs = qs.filter(data_acao__year=int(ano))
+        filtros_ativos.append(f"Ano: {ano}")
+
+    if mes.isdigit() and 1 <= int(mes) <= 12:
+        qs = qs.filter(data_acao__month=int(mes))
+        nome_mes = dict(MESES_PT).get(int(mes), mes)
+        filtros_ativos.append(f"Mês: {nome_mes}")
+
+    resumo = _resumo_acoes(qs)
+    anos_acoes = [d.year for d in Publicacao.objects.dates("data_acao", "year", order="DESC")]
+
+    return {
+        "acoes_qs": qs,
+        "tipos_acao": Publicacao.TIPOS_ACAO,
+        "anos_acoes": anos_acoes,
+        "meses": MESES_PT,
+        "a_tipo_sel": tipo,
+        "a_ano_sel": ano,
+        "a_mes_sel": mes,
+        "a_tem_filtro": bool(filtros_ativos),
+        "a_filtros_ativos": filtros_ativos,
+        **resumo,
     }
 
 
@@ -211,30 +251,18 @@ def indicadores(request):
 
 
 def novidades(request):
-    qs = Publicacao.objects.all()
-    tipo = request.GET.get("tipo", "").strip()
-    ano = request.GET.get("ano", "").strip()
-
-    chaves_validas = {k for k, _ in Publicacao.TIPOS_ACAO}
-    if tipo in chaves_validas:
-        qs = qs.filter(tipo=tipo)
-    if ano.isdigit():
-        qs = qs.filter(data_acao__year=int(ano))
-
-    agregado = qs.aggregate(t=Sum("pessoas_atendidas"))
-    anos = [d.year for d in Publicacao.objects.dates("data_acao", "year", order="DESC")]
-    page_obj = _paginar(request, qs, por_pagina=8)
-
+    dados = _filtrar_acoes(request)
+    page_obj = _paginar(request, dados["acoes_qs"], por_pagina=8)
     return render(request, "core/novidades.html", {
+        **dados,
         "publicacoes": page_obj,
         "page_obj": page_obj,
-        "total_acoes": qs.count(),
-        "total_pessoas": agregado["t"] or 0,
-        "tipos_acao": Publicacao.TIPOS_ACAO,
-        "anos": anos,
-        "tipo_sel": tipo,
-        "ano_sel": ano,
-        "tem_filtro": bool(tipo or ano),
+        "anos": dados["anos_acoes"],
+        "tipo_sel": dados["a_tipo_sel"],
+        "ano_sel": dados["a_ano_sel"],
+        "mes_sel": dados["a_mes_sel"],
+        "tem_filtro": dados["a_tem_filtro"],
+        "filtros_ativos": dados["a_filtros_ativos"],
     })
 
 
@@ -245,8 +273,8 @@ def novidade(request, pk):
 @somente_admin
 def painel(request):
     dados_coletas = _filtrar_coletas(request)
-    dados_acoes = _resumo_acoes()
-    page_acoes = _paginar(request, Publicacao.objects.select_related("autor"), por_pagina=8)
+    dados_acoes = _filtrar_acoes(request, prefixo="a_")
+    page_acoes = _paginar(request, dados_acoes["acoes_qs"], por_pagina=8, param="a_page")
     coletas_recentes = dados_coletas["coletas_qs"][:6]
     bolsistas_ativos = User.objects.filter(groups__name="Bolsistas", is_active=True).order_by("first_name", "email")
 
@@ -257,6 +285,22 @@ def painel(request):
         "publicacoes": page_acoes,
         "page_obj": page_acoes,
         "bolsistas_ativos": bolsistas_ativos,
+    })
+
+
+@somente_admin
+def acoes_painel(request):
+    dados = _filtrar_acoes(request)
+    page_obj = _paginar(request, dados["acoes_qs"], por_pagina=12)
+    return render(request, "core/acoes.html", {
+        **dados,
+        "publicacoes": page_obj,
+        "page_obj": page_obj,
+        "tipo_sel": dados["a_tipo_sel"],
+        "ano_sel": dados["a_ano_sel"],
+        "mes_sel": dados["a_mes_sel"],
+        "tem_filtro": dados["a_tem_filtro"],
+        "filtros_ativos": dados["a_filtros_ativos"],
     })
 
 
@@ -271,7 +315,7 @@ def _salvar_acao(request, obj=None):
         fotos.instance = p
         fotos.save()
         messages.success(request, "Ação salva.")
-        return redirect("core:painel" if request.user.is_staff else "core:novidades")
+        return redirect("core:acoes_painel" if request.user.is_staff else "core:novidades")
     return _formulario(request, form, "Editar ação" if obj else "Nova ação", "Salvar", fotos=fotos)
 
 
@@ -281,7 +325,7 @@ def publicacao_excluir(request, pk):
     if request.method == "POST":
         obj.delete()
         messages.success(request, "Ação excluída.")
-        return redirect("core:painel")
+        return redirect("core:acoes_painel")
     return _formulario(request, None, f"Excluir “{obj.titulo}”?", "Excluir", aviso="Esta ação não pode ser desfeita.")
 
 

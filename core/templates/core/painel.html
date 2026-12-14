@@ -12,8 +12,31 @@
   </div>
 </header>
 
-<div data-ev-filtro-alvo>
-  <form method="get" action="{% url 'core:painel' %}" class="ev-filtros" data-ev-ajax-filtro>
+<section class="ev-stats" data-ev-stats aria-label="Indicadores do programa">
+  <div class="ev-stat">
+    <span class="ev-stat-valor">{{ total_acoes }}</span>
+    <span class="ev-stat-rotulo">Ações realizadas</span>
+  </div>
+  <div class="ev-stat">
+    <span class="ev-stat-valor">{{ total_escolas }}</span>
+    <span class="ev-stat-rotulo">Escolas atendidas</span>
+  </div>
+  <div class="ev-stat">
+    <span class="ev-stat-valor">{{ total_palestras }}</span>
+    <span class="ev-stat-rotulo">Palestras e oficinas</span>
+  </div>
+  <div class="ev-stat">
+    <span class="ev-stat-valor">{{ total_residuos_kg|floatformat:"-2" }} <small>kg</small></span>
+    <span class="ev-stat-rotulo">Resíduos coletados (kg)</span>
+  </div>
+</section>
+
+<div data-ev-filtro-alvo="coletas">
+  <form method="get" action="{% url 'core:painel' %}" class="ev-filtros" data-ev-ajax-filtro data-ev-page-param="page">
+    {% if a_tipo_sel %}<input type="hidden" name="a_tipo" value="{{ a_tipo_sel }}">{% endif %}
+    {% if a_ano_sel %}<input type="hidden" name="a_ano" value="{{ a_ano_sel }}">{% endif %}
+    {% if a_mes_sel %}<input type="hidden" name="a_mes" value="{{ a_mes_sel }}">{% endif %}
+
     <div class="ev-field">
       <label for="p-tipo">Material (coletas)</label>
       <select id="p-tipo" name="tipo">
@@ -24,7 +47,7 @@
       </select>
     </div>
     <div class="ev-field">
-      <label for="p-ano">Ano</label>
+      <label for="p-ano">Ano (coletas)</label>
       <select id="p-ano" name="ano">
         <option value="">Todos os anos</option>
         {% for a in anos %}
@@ -33,7 +56,7 @@
       </select>
     </div>
     <div class="ev-field">
-      <label for="p-mes">Mês</label>
+      <label for="p-mes">Mês (coletas)</label>
       <select id="p-mes" name="mes">
         <option value="">Todos os meses</option>
         {% for num, nome in meses %}
@@ -44,7 +67,7 @@
     <div class="ev-filtros-acoes">
       <button class="ev-btn ev-btn--primario" type="submit">Filtrar</button>
       {% if tem_filtro %}
-        <a class="ev-btn-cancelar" href="{% url 'core:painel' %}" data-ev-filtro-limpar>Limpar</a>
+        <a class="ev-btn-cancelar" href="{% url 'core:painel' %}{% if a_tipo_sel or a_ano_sel or a_mes_sel %}?{% if a_tipo_sel %}a_tipo={{ a_tipo_sel }}&{% endif %}{% if a_ano_sel %}a_ano={{ a_ano_sel }}&{% endif %}{% if a_mes_sel %}a_mes={{ a_mes_sel }}{% endif %}{% endif %}" data-ev-filtro-limpar>Limpar</a>
       {% endif %}
     </div>
   </form>
@@ -55,25 +78,6 @@
       {% for f in filtros_ativos %}<span class="ev-chip">{{ f }}</span>{% endfor %}
     </div>
   {% endif %}
-
-  <section class="ev-stats" aria-label="Indicadores do programa">
-    <div class="ev-stat">
-      <span class="ev-stat-valor">{{ total_acoes }}</span>
-      <span class="ev-stat-rotulo">Ações realizadas</span>
-    </div>
-    <div class="ev-stat">
-      <span class="ev-stat-valor">{{ total_escolas }}</span>
-      <span class="ev-stat-rotulo">Escolas atendidas</span>
-    </div>
-    <div class="ev-stat">
-      <span class="ev-stat-valor">{{ total_palestras }}</span>
-      <span class="ev-stat-rotulo">Palestras e oficinas</span>
-    </div>
-    <div class="ev-stat">
-      <span class="ev-stat-valor">{{ total_residuos_kg|floatformat:"-2" }} <small>kg</small></span>
-      <span class="ev-stat-rotulo">Resíduos coletados (kg)</span>
-    </div>
-  </section>
 
   <div class="ev-painel-grid">
     <section aria-labelledby="titulo-coletas-recentes">
@@ -151,11 +155,61 @@
       {% endif %}
     </aside>
   </div>
+</div>
 
-  <div class="ev-painel-grid ev-painel-sec-gap">
+<div data-ev-filtro-alvo="acoes" class="ev-painel-sec-gap">
+  <form method="get" action="{% url 'core:painel' %}" class="ev-filtros" data-ev-ajax-filtro data-ev-page-param="a_page">
+    {% if tipo_sel %}<input type="hidden" name="tipo" value="{{ tipo_sel }}">{% endif %}
+    {% if ano_sel %}<input type="hidden" name="ano" value="{{ ano_sel }}">{% endif %}
+    {% if mes_sel %}<input type="hidden" name="mes" value="{{ mes_sel }}">{% endif %}
+
+    <div class="ev-field">
+      <label for="p-a-tipo">Tipo de ação</label>
+      <select id="p-a-tipo" name="a_tipo">
+        <option value="">Todos os tipos</option>
+        {% for chave, rotulo in tipos_acao %}
+          <option value="{{ chave }}" {% if a_tipo_sel == chave %}selected{% endif %}>{{ rotulo }}</option>
+        {% endfor %}
+      </select>
+    </div>
+    <div class="ev-field">
+      <label for="p-a-ano">Ano (ações)</label>
+      <select id="p-a-ano" name="a_ano">
+        <option value="">Todos os anos</option>
+        {% for a in anos_acoes %}
+          <option value="{{ a }}" {% if a_ano_sel == a|stringformat:"s" %}selected{% endif %}>{{ a }}</option>
+        {% endfor %}
+      </select>
+    </div>
+    <div class="ev-field">
+      <label for="p-a-mes">Mês (ações)</label>
+      <select id="p-a-mes" name="a_mes">
+        <option value="">Todos os meses</option>
+        {% for num, nome in meses %}
+          <option value="{{ num }}" {% if a_mes_sel == num|stringformat:"s" %}selected{% endif %}>{{ nome }}</option>
+        {% endfor %}
+      </select>
+    </div>
+    <div class="ev-filtros-acoes">
+      <button class="ev-btn ev-btn--primario" type="submit">Filtrar</button>
+      {% if a_tem_filtro %}
+        <a class="ev-btn-cancelar" href="{% url 'core:painel' %}{% if tipo_sel or ano_sel or mes_sel %}?{% if tipo_sel %}tipo={{ tipo_sel }}&{% endif %}{% if ano_sel %}ano={{ ano_sel }}&{% endif %}{% if mes_sel %}mes={{ mes_sel }}{% endif %}{% endif %}" data-ev-filtro-limpar>Limpar</a>
+      {% endif %}
+    </div>
+  </form>
+
+  {% if a_tem_filtro %}
+    <div class="ev-filtros-resumo" role="status">
+      <span>Ações filtradas por:</span>
+      {% for f in a_filtros_ativos %}<span class="ev-chip">{{ f }}</span>{% endfor %}
+    </div>
+  {% endif %}
+
+  <div class="ev-painel-grid">
     <section aria-labelledby="titulo-acoes-recentes">
       <div class="ev-painel-bloco-titulo">
         <h2 id="titulo-acoes-recentes">Ações recentes</h2>
+        <a class="ev-link-acao" href="{% url 'core:acoes_painel' %}">Gerenciar todas →</a>
       </div>
 
       <div class="ev-table-wrap">
@@ -195,7 +249,7 @@
             {% empty %}
               <tr>
                 <td colspan="6" class="ev-empty">
-                  Nenhuma ação registrada ainda.
+                  Nenhuma ação encontrada para esse filtro.
                   <a href="{% url 'core:publicacao_nova' %}">Registrar ação</a>
                 </td>
               </tr>
@@ -205,15 +259,15 @@
       </div>
 
       {% if page_obj.has_other_pages %}
-        <nav class="ev-paginacao" aria-label="Paginação">
+        <nav class="ev-paginacao" aria-label="Paginação de ações">
           <span>Página {{ page_obj.number }} de {{ page_obj.paginator.num_pages }}</span>
           <div class="ev-paginacao-links">
             {% if page_obj.has_previous %}
-              <a href="?page={{ page_obj.previous_page_number }}{% if tipo_sel %}&tipo={{ tipo_sel }}{% endif %}{% if ano_sel %}&ano={{ ano_sel }}{% endif %}{% if mes_sel %}&mes={{ mes_sel }}{% endif %}">Anterior</a>
+              <a href="?a_page={{ page_obj.previous_page_number }}{% if tipo_sel %}&tipo={{ tipo_sel }}{% endif %}{% if ano_sel %}&ano={{ ano_sel }}{% endif %}{% if mes_sel %}&mes={{ mes_sel }}{% endif %}{% if a_tipo_sel %}&a_tipo={{ a_tipo_sel }}{% endif %}{% if a_ano_sel %}&a_ano={{ a_ano_sel }}{% endif %}{% if a_mes_sel %}&a_mes={{ a_mes_sel }}{% endif %}">Anterior</a>
             {% endif %}
             <span class="is-atual">{{ page_obj.number }}</span>
             {% if page_obj.has_next %}
-              <a href="?page={{ page_obj.next_page_number }}{% if tipo_sel %}&tipo={{ tipo_sel }}{% endif %}{% if ano_sel %}&ano={{ ano_sel }}{% endif %}{% if mes_sel %}&mes={{ mes_sel }}{% endif %}">Próxima</a>
+              <a href="?a_page={{ page_obj.next_page_number }}{% if tipo_sel %}&tipo={{ tipo_sel }}{% endif %}{% if ano_sel %}&ano={{ ano_sel }}{% endif %}{% if mes_sel %}&mes={{ mes_sel }}{% endif %}{% if a_tipo_sel %}&a_tipo={{ a_tipo_sel }}{% endif %}{% if a_ano_sel %}&a_ano={{ a_ano_sel }}{% endif %}{% if a_mes_sel %}&a_mes={{ a_mes_sel }}{% endif %}">Próxima</a>
             {% endif %}
           </div>
         </nav>
@@ -240,49 +294,49 @@
         </ul>
       {% else %}
         <p class="ev-empty" style="padding: 1rem 0; text-align: left;">
-          Nenhuma ação registrada ainda.
+          Nenhuma ação encontrada para o filtro atual.
         </p>
       {% endif %}
     </aside>
   </div>
-
-  <section class="ev-card ev-painel-sec-gap" aria-labelledby="titulo-equipe-ativa">
-    <div class="ev-painel-bloco-titulo">
-      <h2 id="titulo-equipe-ativa">Bolsistas ativos ({{ bolsistas_ativos|length }})</h2>
-      <a class="ev-link-acao" href="{% url 'core:bolsista_novo' %}">Gerenciar bolsistas →</a>
-    </div>
-    {% if bolsistas_ativos %}
-      <div class="ev-table-wrap" style="border:0;">
-        <table class="ev-table ev-table--responsiva">
-          <thead>
-            <tr>
-              <th>Nome</th>
-              <th>E-mail de acesso</th>
-              <th>Ações</th>
-            </tr>
-          </thead>
-          <tbody>
-            {% for b in bolsistas_ativos %}
-              <tr>
-                <td data-col="titulo">{{ b.first_name|default:b.username }}</td>
-                <td data-col="local">{{ b.email|default:b.username }}</td>
-                <td data-col="acoes">
-                  <form method="post" action="{% url 'core:bolsista_alternar_ativo' b.pk %}">
-                    {% csrf_token %}
-                    <button type="submit" class="ev-btn-inline ev-btn-inline--perigo">Desativar</button>
-                  </form>
-                </td>
-              </tr>
-            {% endfor %}
-          </tbody>
-        </table>
-      </div>
-    {% else %}
-      <p class="ev-empty" style="padding: 0.75rem 0; text-align: left;">
-        Nenhum bolsista ativo cadastrado no momento.
-        <a href="{% url 'core:bolsista_novo' %}">Cadastrar bolsista</a>
-      </p>
-    {% endif %}
-  </section>
 </div>
+
+<section class="ev-card ev-painel-sec-gap" aria-labelledby="titulo-equipe-ativa">
+  <div class="ev-painel-bloco-titulo">
+    <h2 id="titulo-equipe-ativa">Bolsistas ativos ({{ bolsistas_ativos|length }})</h2>
+    <a class="ev-link-acao" href="{% url 'core:bolsista_novo' %}">Gerenciar bolsistas →</a>
+  </div>
+  {% if bolsistas_ativos %}
+    <div class="ev-table-wrap" style="border:0;">
+      <table class="ev-table ev-table--responsiva">
+        <thead>
+          <tr>
+            <th>Nome</th>
+            <th>E-mail de acesso</th>
+            <th>Ações</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for b in bolsistas_ativos %}
+            <tr>
+              <td data-col="titulo">{{ b.first_name|default:b.username }}</td>
+              <td data-col="local">{{ b.email|default:b.username }}</td>
+              <td data-col="acoes">
+                <form method="post" action="{% url 'core:bolsista_alternar_ativo' b.pk %}">
+                  {% csrf_token %}
+                  <button type="submit" class="ev-btn-inline ev-btn-inline--perigo">Desativar</button>
+                </form>
+              </td>
+            </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  {% else %}
+    <p class="ev-empty" style="padding: 0.75rem 0; text-align: left;">
+      Nenhum bolsista ativo cadastrado no momento.
+      <a href="{% url 'core:bolsista_novo' %}">Cadastrar bolsista</a>
+    </p>
+  {% endif %}
+</section>
 {% endblock %}

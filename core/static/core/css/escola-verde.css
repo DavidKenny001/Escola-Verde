@@ -775,24 +775,25 @@ img {
   outline-color: #fff;
 }
 
-/* Hero: texto e botões centralizados */
+/* Hero: título, parágrafo justificado e botões alinhados na mesma linha à esquerda */
 .ev-hero-texto {
-  text-align: center;
+  text-align: left;
 }
 
 .ev-hero-texto h1,
 .ev-hero-texto p {
-  margin-inline: auto;
+  margin-inline: 0;
 }
 
 .ev-hero-texto p:not(.ev-botoes) {
+  max-width: 100%;
   text-align: justify;
-  text-align-last: center;
-  hyphens: auto;
+  text-align-last: left;
+  hyphens: none;
 }
 
 .ev-hero-texto .ev-botoes {
-  justify-content: center;
+  justify-content: flex-start;
 }
 
 .ev-secao {

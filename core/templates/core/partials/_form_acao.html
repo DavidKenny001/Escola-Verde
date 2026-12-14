@@ -135,7 +135,7 @@
       </div>
 
       <div class="ev-form-acoes">
-        <a class="ev-btn-cancelar" href="{% if user.is_staff %}{% url 'core:painel' %}{% else %}{% url 'core:novidades' %}{% endif %}">Cancelar</a>
+        <a class="ev-btn-cancelar" href="{% if user.is_staff %}{% url 'core:acoes_painel' %}{% else %}{% url 'core:novidades' %}{% endif %}">Cancelar</a>
         <button class="ev-btn ev-btn--primario" type="submit">{{ botao|default:"Salvar" }}</button>
       </div>
     </form>
